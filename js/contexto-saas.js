@@ -4,6 +4,38 @@
     let contextoAtual = null;
     let carregando = null;
 
+    // Invalida leituras pendentes antes de aceitar uma nova sessão.
+    let geracao = 0;
+    let usuarioDaPagina = null;
+    let reiniciando = false;
+
+    function reiniciarPagina() {
+        if (reiniciando) return;
+        reiniciando = true;
+        document.documentElement.style.visibility = "hidden";
+        document.documentElement.inert = true;
+        try {
+            limpar();
+        } finally {
+            // Não transferir retorno de pagamento nem fragmento da conta anterior.
+            const destino = new URL(window.location.href);
+            destino.search = "";
+            destino.hash = "";
+            window.location.replace(destino.href);
+        }
+    }
+
+    function conferir(versao, usuario) {
+        if (reiniciando || geracao !== versao) {
+            throw new Error("A sessão mudou. Carregamento descartado.");
+        }
+        if (usuarioDaPagina && usuarioDaPagina !== usuario) {
+            reiniciarPagina();
+            throw new Error("A conta mudou.");
+        }
+        usuarioDaPagina = usuario;
+    }
+
     function erroControlado(mensagem, erroTecnico) {
         if (erroTecnico) {
             console.error(mensagem, erroTecnico);
@@ -13,10 +45,12 @@
     }
 
     async function carregar() {
+        if (reiniciando) throw new Error("Aguarde a troca de conta.");
         if (contextoAtual) return contextoAtual;
         if (carregando) return carregando;
 
-        carregando = (async function () {
+        const versao = geracao;
+        const pedido = (async function () {
             const {
                 data: { session },
                 error: erroSessao
@@ -29,19 +63,22 @@
                 );
             }
 
-            if (!session?.user) {
+            if (!session?.user?.id) {
                 throw new Error("Usuário não autenticado.");
             }
 
+            conferir(versao, session.user.id);
             const { data: vinculo, error: erroVinculo } =
                 await supabaseV2
                     .from("usuarios_barbearias")
                     .select("id, user_id, barbearia_id, papel, ativo")
                     .eq("user_id", session.user.id)
                     .eq("ativo", true)
-                    .limit(1)
+                    .limit(2)
                     .maybeSingle();
 
+            conferir(versao, session.user.id);
+            // maybeSingle recusa mais de um vínculo. Não escolher uma empresa por acaso.
             if (erroVinculo) {
                 throw erroControlado(
                     "Não foi possível carregar o vínculo da sua conta com a barbearia.",
@@ -49,7 +86,7 @@
                 );
             }
 
-            if (!vinculo) {
+            if (!vinculo?.barbearia_id || vinculo.user_id !== session.user.id || vinculo.ativo !== true || !["admin", "profissional"].includes(vinculo.papel)) {
                 throw new Error(
                     "Este usuário não possui uma barbearia ativa vinculada."
                 );
@@ -63,7 +100,8 @@
                     .eq("ativo", true)
                     .single();
 
-            if (erroBarbearia) {
+            conferir(versao, session.user.id);
+            if (erroBarbearia || barbearia?.id !== vinculo.barbearia_id || barbearia.ativo !== true) {
                 throw erroControlado(
                     "Não foi possível carregar os dados da barbearia.",
                     erroBarbearia
@@ -87,10 +125,11 @@
             return contextoAtual;
         })();
 
+        carregando = pedido;
         try {
-            return await carregando;
+            return await pedido;
         } finally {
-            carregando = null;
+            if (carregando === pedido) carregando = null;
         }
     }
 
@@ -107,6 +146,7 @@
     }
 
     function limpar() {
+        geracao++;
         contextoAtual = null;
         carregando = null;
 
@@ -122,4 +162,20 @@
         obterPapel,
         limpar
     };
+
+    // Callback síncrono para não aguardar o próprio bloqueio interno do Supabase.
+    supabaseV2.auth.onAuthStateChange((evento, sessao) => {
+        if (reiniciando) return;
+        const id = sessao?.user?.id;
+        if (usuarioDaPagina && (evento === "SIGNED_OUT" || !id || id !== usuarioDaPagina)) {
+            reiniciarPagina();
+            return;
+        }
+        if (evento === "SIGNED_OUT") limpar();
+        else if (id) usuarioDaPagina = id;
+    });
+
+    window.addEventListener("pageshow", evento => {
+        if (evento.persisted && usuarioDaPagina) reiniciarPagina();
+    });
 })();
