@@ -5080,7 +5080,7 @@
                 error
             } =
                 await supabaseV2.rpc(
-                    "criar_agendamento_publico",
+                    "criar_agendamento_manual",
                     {
                         p_barbearia_id:
                             barbeariaId(),
