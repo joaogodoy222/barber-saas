@@ -13,7 +13,6 @@
 
     let elementosConfigurados = false;
     let carregandoProfissionais = false;
-    let usoPlano = null;
 
 
     // =========================================================
@@ -35,65 +34,6 @@
 
         return barbeariaId;
 
-    }
-
-
-    // =========================================================
-    // PLANO / LIMITES
-    // =========================================================
-    function mensagemLimitePlano(erro) {
-        const mensagem = String(erro?.message || erro?.details || "");
-        if (!mensagem.includes("LIMITE_PLANO_PROFISSIONAIS")) return null;
-        return mensagem.replace("LIMITE_PLANO_PROFISSIONAIS:", "").trim();
-    }
-
-    async function carregarUsoPlano() {
-        const { data, error } = await supabaseV2.rpc("obter_uso_plano", {
-            p_barbearia_id: obterBarbeariaId()
-        });
-        if (error) throw error;
-        usoPlano = data || null;
-        atualizarInterfacePlano();
-        return usoPlano;
-    }
-
-    function limitePlanoAtingido() {
-        const usados = Number(usoPlano?.profissionais?.usados ?? 0);
-        const limite = usoPlano?.profissionais?.limite;
-        return limite != null && usados >= Number(limite);
-    }
-
-    function atualizarInterfacePlano() {
-        const botao = obterElementos().botaoNovo;
-        if (!botao || !usoPlano) return;
-
-        let aviso = document.querySelector("#aviso-plano-profissionais");
-        if (!aviso) {
-            aviso = document.createElement("p");
-            aviso.id = "aviso-plano-profissionais";
-            aviso.className = "texto-secundario-admin";
-            aviso.style.marginTop = "8px";
-            botao.insertAdjacentElement("afterend", aviso);
-        }
-
-        const usados = Number(usoPlano.profissionais?.usados ?? 0);
-        const limite = usoPlano.profissionais?.limite;
-        const plano = usoPlano.plano?.nome || "Plano atual";
-
-        if (limite == null) {
-            botao.disabled = false;
-            aviso.textContent = `${usados} profissional(is) ativo(s) · ${plano} sem limite`;
-            return;
-        }
-
-        const atingido = usados >= Number(limite);
-        botao.disabled = atingido;
-        botao.title = atingido
-            ? `Limite de ${limite} profissional(is) atingido no plano ${plano}.`
-            : "";
-        aviso.textContent = atingido
-            ? `${usados} de ${limite} profissional(is) utilizados · limite do ${plano} atingido`
-            : `${usados} de ${limite} profissional(is) utilizados · ${plano}`;
     }
 
 
@@ -459,6 +399,118 @@
 
 
     // =========================================================
+    // CAMPO COMISSÃO
+    // =========================================================
+
+    function garantirCampoComissao() {
+
+        if (
+            document.querySelector(
+                "#profissional-comissao"
+            )
+        ) {
+            return;
+        }
+
+        garantirCampoTelefone();
+
+        const telefone =
+            document.querySelector(
+                "#profissional-telefone"
+            );
+
+        const containerTelefone =
+            telefone?.closest(
+                ".campo-admin"
+            );
+
+        if (!containerTelefone) {
+            return;
+        }
+
+        const container =
+            document.createElement(
+                "div"
+            );
+
+        container.className =
+            "campo-admin profissional-comissao-campo";
+
+        container.innerHTML = `
+            <label for="profissional-comissao">
+                Comissão (%)
+            </label>
+
+            <input
+                id="profissional-comissao"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                max="100"
+                step="0.01"
+                placeholder="Ex.: 40"
+                value="0"
+            >
+
+            <small
+                style="
+                    display:block;
+                    margin-top:6px;
+                    opacity:.6;
+                    font-size:12px;
+                "
+            >
+                Percentual calculado sobre atendimentos concluídos.
+            </small>
+        `;
+
+        containerTelefone.insertAdjacentElement(
+            "afterend",
+            container
+        );
+
+        const input =
+            container.querySelector(
+                "#profissional-comissao"
+            );
+
+        input.addEventListener(
+            "input",
+            function () {
+
+                let valor =
+                    Number(
+                        String(
+                            input.value ||
+                            "0"
+                        ).replace(
+                            ",",
+                            "."
+                        )
+                    );
+
+                if (!Number.isFinite(valor)) {
+                    return;
+                }
+
+                valor =
+                    Math.min(
+                        100,
+                        Math.max(
+                            0,
+                            valor
+                        )
+                    );
+
+                input.value =
+                    String(valor);
+            }
+        );
+
+    }
+
+
+    // =========================================================
     // FORMATADORES
     // =========================================================
 
@@ -590,6 +642,7 @@
                     telefone,
                     foto_url,
                     ativo,
+                    comissao_percentual,
                     created_at
                     `
                 )
@@ -766,6 +819,79 @@
     // RENDERIZAÇÃO
     // =========================================================
 
+    function convidarProfissional(p){
+        const d=document.createElement('dialog');
+        d.style.cssText='margin:auto;width:min(440px,92vw);max-height:90vh;padding:24px;border:0;border-radius:16px;color:#17243a;background:#fff';
+        d.innerHTML=`<form style="display:grid;gap:15px">
+        <h3 style="color:inherit">Convite para a equipe</h3><strong></strong>
+        <p>Informe o e-mail pessoal do profissional. Cada novo link substitui o anterior e vale por 24 horas. O envio é manual.</p>
+        <label>E-mail<input type="email" required maxlength="254" style="display:block;box-sizing:border-box;width:100%;padding:10px;background:white;color:#17243a;border:1px solid #95a3bc;border-radius:8px"></label>
+        <button class="botao-principal-admin">Gerar link</button>
+        <textarea hidden aria-label="Link de convite" readonly rows="4" style="padding:10px;width:100%;box-sizing:border-box;color:#17243a;background:#eef3fa"></textarea>
+        <button type="button" hidden data-copy class="botao-principal-admin">Copiar link</button>
+        <p role="status" style="color:#334155"></p>
+        <button type="button" data-revoke style="color:#ad2634;padding:8px">Revogar convite pendente</button>
+        <button type="button" data-close style="color:#334155;padding:8px">Fechar</button></form>`;
+        document.body.append(d);
+        const q=k=>d.querySelector(k), f=q('form'),link=q('textarea'),copy=q('[data-copy]'),msg=q('p[role]');
+        d.onclose=()=>d.remove();
+        q('[data-close]').onclick=()=>d.close();
+        copy.onclick=async()=>{try{await navigator.clipboard.writeText(link.value);msg.textContent='Link copiado. Envie em particular ao profissional.'}catch{link.focus();link.select();msg.textContent='Copie o texto selecionado.'}};
+        q('strong').textContent=p.nome;
+        const limpar=()=>{link.value='';link.hidden=copy.hidden=true;msg.textContent=''};
+        q('input').oninput=limpar;
+        async function emitir(email){
+            if(p.barbearia_id!==obterBarbeariaId())return d.close();
+            limpar();
+            for(const el of f.elements)el.disabled=true;
+            try{
+                const {data,error}=await supabaseV2.rpc('eg_convidar_v1',{p_loja:p.barbearia_id,p_profissional:p.id,p_email:email});
+                if(error)throw error;
+                if(!email){msg.textContent='Não há mais convite pendente.';return}
+                const url=new URL('convite.html',location.href);
+                url.hash='convite='+data;
+                link.value=url.href;link.hidden=copy.hidden=false;
+                msg.textContent=['localhost','127.0.0.1','[::1]'].includes(url.hostname)?
+                    'Este endereço local só funciona neste computador. Para compartilhar, abra o painel no site publicado e gere outro link.':
+                    'Compartilhe somente com a pessoa convidada.';
+            }catch(e){msg.textContent=e.code==='P0001'?e.message:'Falha ao salvar. Confira a conexão e a instalação do SQL.'}
+            finally{for(const el of f.elements)el.disabled=false}
+        }
+        f.onsubmit=e=>{e.preventDefault();emitir(q('input').value.trim())};
+        q('[data-revoke]').onclick=()=>{if(confirm('Revogar o convite deste profissional?'))emitir(null)};
+        d.showModal();
+    }
+
+    async function gerenciarAcesso(botao) {
+        if(botao.disabled)return;
+        const p=profissionaisCarregados.find(x=>x.id===botao.dataset.id);
+        if(!p||p.barbearia_id!==obterBarbeariaId())return;
+        if(!p.auth_user_id)return convidarProfissional(p);
+        botao.disabled=true;
+        const consultar=async anterior=>{
+            if(p.barbearia_id!==obterBarbeariaId())throw Error('A empresa mudou.');
+            const {data,error}=await supabaseV2.rpc('eg_acesso_equipe_v1',{
+                p_loja:p.barbearia_id,p_profissional:p.id,
+                ...(anterior?{p_ativo:!anterior.ativo,p_vinculo:anterior.id,p_anterior:anterior.ativo}:{})
+            });
+            if(error)throw error;
+            return data;
+        };
+        try{
+            let d=await consultar();
+            if(!botao.isConnected||p.barbearia_id!==obterBarbeariaId())return;
+            botao.textContent=d.ativo?'Acesso ativo':'Acesso suspenso';
+            if(!d.ativo&&!d.cadastro)return alert('Acesso suspenso. Ative o cadastro do profissional antes de reativar seu acesso.');
+            if(!d.ativo&&!d.plano)return alert('Acesso suspenso. A reativação exige o plano Profissional ou Barbearia Pro.');
+            if(!confirm((d.ativo?'Suspender':'Reativar')+' o acesso de '+p.nome+' ao painel desta empresa? A agenda e os atendimentos serão mantidos.'))return;
+            d=await consultar(d);
+            botao.textContent=d.ativo?'Acesso ativo':'Acesso suspenso';
+            alert(d.ativo?'Acesso reativado.':'Vínculo suspenso. Uma sessão já aberta pode manter dados em tela.');
+        }catch(e){
+            alert(e.code==='P0001'?e.message:'Não foi possível verificar o acesso. Confira o SQL de equipe e a conexão.');
+        }finally{botao.disabled=false}
+    }
+
     function renderizarProfissionais(
         termo = ""
     ) {
@@ -872,7 +998,7 @@
                         return `
                             <article
                                 class="profissional-card-admin"
-                                data-profissional-id="${profissional.id}"
+                                data-profissional-id="${escaparHtml(profissional.id)}"
                             >
 
                                 <div class="profissional-card-topo">
@@ -934,12 +1060,14 @@
                                 </div>
 
 
-                                <div class="profissional-card-acoes">
+                                <div class="profissional-card-acoes" style="flex-wrap:wrap">
+                                    <button type="button" class="botao-secundario-admin eg-acesso"
+                                        data-id="${escaparHtml(profissional.id)}">${profissional.auth_user_id?'Acesso ao painel':'Convidar profissional'}</button>
 
                                     <button
                                         class="botao-secundario-admin botao-editar-profissional"
                                         type="button"
-                                        data-id="${profissional.id}"
+                                        data-id="${escaparHtml(profissional.id)}"
                                     >
                                         Editar
                                     </button>
@@ -947,7 +1075,7 @@
                                     <button
                                         class="botao-secundario-admin botao-status-profissional"
                                         type="button"
-                                        data-id="${profissional.id}"
+                                        data-id="${escaparHtml(profissional.id)}"
                                     >
                                         ${
                                             profissional.ativo
@@ -1025,8 +1153,6 @@
                 elementos.busca?.value || ""
             );
 
-            await carregarUsoPlano();
-
         } catch (erro) {
 
             console.error(
@@ -1094,7 +1220,7 @@
                             <input
                                 type="checkbox"
                                 name="profissional-servico"
-                                value="${servico.id}"
+                                value="${escaparHtml(servico.id)}"
                                 ${
                                     selecionados.includes(
                                         servico.id
@@ -1132,31 +1258,17 @@
     // MODAL
     // =========================================================
 
-    async function abrirModalNovo() {
+    function abrirModalNovo() {
 
         const elementos =
             obterElementos();
-
-        try {
-            await carregarUsoPlano();
-        } catch (erro) {
-            console.error("Erro ao consultar plano:", erro);
-        }
-
-        if (limitePlanoAtingido()) {
-            const limite = usoPlano?.profissionais?.limite;
-            const plano = usoPlano?.plano?.nome || "atual";
-            alert(
-                `Você já utiliza ${limite} de ${limite} profissional(is), limite do plano ${plano}. Para adicionar outro profissional, será necessário mudar de plano.`
-            );
-            return;
-        }
 
         if (!elementos.modal) {
             return;
         }
 
         garantirCampoTelefone();
+        garantirCampoComissao();
 
         elementos.id.value =
             "";
@@ -1171,6 +1283,15 @@
 
         if (telefone) {
             telefone.value = "";
+        }
+
+        const comissao =
+            document.querySelector(
+                "#profissional-comissao"
+            );
+
+        if (comissao) {
+            comissao.value = "0";
         }
 
         elementos.ativo.checked =
@@ -1219,6 +1340,7 @@
             obterElementos();
 
         garantirCampoTelefone();
+        garantirCampoComissao();
 
         elementos.id.value =
             profissional.id;
@@ -1238,6 +1360,22 @@
                     profissional.telefone
                 );
 
+        }
+
+        const comissao =
+            document.querySelector(
+                "#profissional-comissao"
+            );
+
+        if (comissao) {
+            comissao.value =
+                String(
+                    Number(
+                        profissional
+                            .comissao_percentual ||
+                        0
+                    )
+                );
         }
 
         elementos.ativo.checked =
@@ -1364,8 +1502,25 @@
 
 
     // =========================================================
-    // SALVAR PROFISSIONAL
+    // LIMITE DE PROFISSIONAIS DO PLANO
     // =========================================================
+
+    async function verificarLimiteProfissionaisPlano(){
+        const loja=obterBarbeariaId();
+        const {data:e,error}=await supabaseV2.rpc("obter_permissoes_saas",{p_barbearia_id:loja});
+        const limite=e?.limites?.profissionais;
+        if(error || !loja || loja!==obterBarbeariaId() || e?.ok!==true || e.papel!=="admin" ||
+            e.acesso_bloqueado!==false || (limite!==null && (!Number.isInteger(limite)||limite<0)))
+            return {permitido:false,mensagem:"Não foi possível validar a assinatura e o limite de profissionais."};
+        if(limite===null)return {permitido:true,limite};
+        const {count,error:erro}=await supabaseV2.from("profissionais").select("id",{count:"exact",head:true})
+            .eq("barbearia_id",loja).eq("ativo",true);
+        if(erro || !Number.isInteger(count) || loja!==obterBarbeariaId())
+            return {permitido:false,mensagem:"Não foi possível conferir os profissionais ativos."};
+        const nome=e.teste?.em_teste?"Teste grátis":e.plano?.nome || "Plano atual";
+        return {permitido:count<limite,limite,quantidadeAtual:count,planoNome:nome,
+            mensagem:nome+" permite até "+limite+(limite===1?" profissional ativo.":" profissionais ativos.")};
+    }
 
     async function salvarProfissional(
         event
@@ -1397,6 +1552,36 @@
             somenteDigitos(
                 telefoneInput?.value || ""
             );
+
+        const comissaoInput =
+            document.querySelector(
+                "#profissional-comissao"
+            );
+
+        const comissaoPercentual =
+            Number(
+                String(
+                    comissaoInput?.value ||
+                    "0"
+                ).replace(
+                    ",",
+                    "."
+                )
+            );
+
+        if (
+            !Number.isFinite(
+                comissaoPercentual
+            ) ||
+            comissaoPercentual < 0 ||
+            comissaoPercentual > 100
+        ) {
+
+            elementos.status.textContent =
+                "Informe uma comissão entre 0% e 100%.";
+
+            return;
+        }
 
         const servicosSelecionados =
             Array.from(
@@ -1444,6 +1629,9 @@
                                 telefone ||
                                 null,
 
+                            comissao_percentual:
+                                comissaoPercentual,
+
                             ativo:
                                 elementos.ativo.checked
 
@@ -1463,6 +1651,23 @@
 
             } else {
 
+                const verificacaoLimite =
+                    await verificarLimiteProfissionaisPlano();
+
+
+                if (
+                    !verificacaoLimite
+                        .permitido
+                ) {
+
+                    elementos.status.textContent =
+                        verificacaoLimite.mensagem;
+
+                    return;
+
+                }
+
+
                 const {
                     data,
                     error
@@ -1481,6 +1686,9 @@
                             telefone:
                                 telefone ||
                                 null,
+
+                            comissao_percentual:
+                                comissaoPercentual,
 
                             ativo:
                                 elementos.ativo.checked
@@ -1512,18 +1720,6 @@
 
             await carregarProfissionais();
 
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:profissionais-atualizados",
-                    {
-                        detail: {
-                            barbeariaId:
-                                obterBarbeariaId()
-                        }
-                    }
-                )
-            );
-
             if (
                 window.adminServicos?.carregar
             ) {
@@ -1537,14 +1733,39 @@
                 erro
             );
 
-            const mensagemLimite = mensagemLimitePlano(erro);
+            const mensagemErro =
+                String(
+                    erro?.message ||
+                    ""
+                );
 
-            elementos.status.textContent =
-                mensagemLimite ||
-                "Não foi possível salvar o profissional.";
 
-            if (mensagemLimite) {
-                await carregarUsoPlano();
+            if (
+                mensagemErro.includes(
+                    "Limite de profissionais do plano atingido"
+                ) ||
+                mensagemErro.includes(
+                    "LIMITE_PLANO_PROFISSIONAIS"
+                )
+            ) {
+
+                elementos.status.textContent =
+                    "O limite de profissionais ativos do seu plano foi atingido. Para adicionar ou reativar outro profissional, altere o plano.";
+
+            } else if (
+                mensagemErro.includes(
+                    "não possui uma assinatura ativa"
+                )
+            ) {
+
+                elementos.status.textContent =
+                    "Esta barbearia não possui uma assinatura ativa.";
+
+            } else {
+
+                elementos.status.textContent =
+                    "Não foi possível salvar o profissional.";
+
             }
 
         } finally {
@@ -1597,6 +1818,11 @@
         }
 
         try {
+            if(novoStatus){
+                const resultado=await verificarLimiteProfissionaisPlano();
+                if(!resultado.permitido){window.alert(resultado.mensagem);return;}
+            }
+
 
             const {
                 error
@@ -1624,18 +1850,6 @@
 
             await carregarProfissionais();
 
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:profissionais-atualizados",
-                    {
-                        detail: {
-                            barbeariaId:
-                                obterBarbeariaId()
-                        }
-                    }
-                )
-            );
-
         } catch (erro) {
 
             console.error(
@@ -1643,16 +1857,9 @@
                 erro
             );
 
-            const mensagemLimite = mensagemLimitePlano(erro);
-
             alert(
-                mensagemLimite ||
                 "Não foi possível alterar o status do profissional."
             );
-
-            if (mensagemLimite) {
-                await carregarUsoPlano();
-            }
 
         }
 
@@ -1682,6 +1889,7 @@
         garantirEstilos();
 
         garantirCampoTelefone();
+        garantirCampoComissao();
 
 
         if (elementos.botaoNovo) {
@@ -1765,6 +1973,8 @@
                 "click",
                 async function (event) {
 
+                    const acesso=event.target.closest('.eg-acesso');
+                    if(acesso){await gerenciarAcesso(acesso);return}
                     const botaoEditar =
                         event.target.closest(
                             ".botao-editar-profissional"
@@ -1850,18 +2060,6 @@
 
             await carregarProfissionais();
 
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:profissionais-atualizados",
-                    {
-                        detail: {
-                            barbeariaId:
-                                obterBarbeariaId()
-                        }
-                    }
-                )
-            );
-
         }
     );
 
@@ -1886,18 +2084,6 @@
 
                 await carregarProfissionais();
 
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:profissionais-atualizados",
-                    {
-                        detail: {
-                            barbeariaId:
-                                obterBarbeariaId()
-                        }
-                    }
-                )
-            );
-
             }
 
         }
@@ -1912,14 +2098,6 @@
 
         carregar:
             carregarProfissionais,
-
-        carregarUsoPlano:
-            carregarUsoPlano,
-
-        obterUsoPlano:
-            function () {
-                return usoPlano;
-            },
 
         abrirNovo:
             abrirModalNovo

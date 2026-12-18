@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Política de Privacidade | Agendamento Online</title>
+    <link rel="stylesheet" href="css/cliente.css">
+    <link rel="stylesheet" href="css/tema.css">
+    <style>
+        .politica-privacidade { width: min(820px, calc(100% - 32px)); margin: 40px auto; }
+        .politica-card { padding: clamp(22px, 5vw, 42px); border: 1px solid rgba(127,127,127,.22); border-radius: 22px; background: var(--cor-card, rgba(127,127,127,.06)); }
+        .politica-card h1 { margin-top: 0; }
+        .politica-card h2 { margin-top: 30px; font-size: 1.12rem; }
+        .politica-card p, .politica-card li { line-height: 1.65; }
+        .politica-card ul { padding-left: 22px; }
+        .politica-voltar { display: inline-block; margin-bottom: 20px; color: inherit; font-weight: 700; }
+        .politica-nota { margin-top: 30px; padding: 14px 16px; border-radius: 12px; background: rgba(127,127,127,.10); font-size: .9rem; }
+    </style>
+</head>
+<body>
+    <main class="politica-privacidade">
+        <a class="politica-voltar" href="index.html">← Voltar ao agendamento</a>
+
+        <article class="politica-card">
+            <span class="etiqueta">PRIVACIDADE</span>
+            <h1>Política de Privacidade do Agendamento Online</h1>
+
+            <p>
+                Esta Política explica, de forma simples, como os dados pessoais
+                informados no agendamento online são utilizados para viabilizar
+                e administrar o atendimento.
+            </p>
+
+            <h2>1. Quais dados são utilizados</h2>
+            <p>
+                No fluxo público de agendamento são solicitados nome e WhatsApp,
+                além das informações relacionadas ao serviço, profissional,
+                data e horário escolhidos.
+            </p>
+
+            <h2>2. Para que os dados são utilizados</h2>
+            <p>
+                Os dados podem ser utilizados para identificar o cliente,
+                registrar, consultar, confirmar, reagendar ou cancelar o
+                atendimento, realizar comunicações relacionadas ao agendamento,
+                manter o histórico necessário à operação do estabelecimento e
+                cumprir obrigações legais ou regulatórias aplicáveis.
+            </p>
+
+            <h2>3. Compartilhamento e operadores</h2>
+            <p>
+                Os dados podem ser processados por fornecedores de tecnologia
+                estritamente necessários ao funcionamento do sistema, como
+                infraestrutura de banco de dados, hospedagem e mecanismos de
+                segurança. Esses fornecedores atuam de acordo com suas funções
+                na prestação dos serviços tecnológicos.
+            </p>
+
+            <h2>4. Segurança</h2>
+            <p>
+                São adotadas medidas técnicas e organizacionais para reduzir
+                riscos de acesso indevido, alteração, perda ou uso não
+                autorizado dos dados. Nenhum sistema, entretanto, pode garantir
+                risco zero.
+            </p>
+
+            <h2>5. Prazo de conservação</h2>
+            <p>
+                Os dados são mantidos pelo período necessário às finalidades do
+                atendimento, à administração do histórico e ao cumprimento de
+                obrigações legais, regulatórias ou de defesa de direitos. Quando
+                não houver necessidade de identificação, os dados poderão ser
+                eliminados ou anonimizados, conforme aplicável.
+            </p>
+
+            <h2>6. Direitos do titular</h2>
+            <p>
+                O titular pode solicitar informações sobre o tratamento de seus
+                dados e, quando aplicável, exercer direitos previstos na
+                legislação brasileira de proteção de dados, incluindo acesso,
+                correção, anonimização, bloqueio ou eliminação de dados tratados
+                em desconformidade, além de outros direitos previstos em lei.
+            </p>
+
+            <h2>7. Responsável pelo atendimento</h2>
+            <p>
+                O estabelecimento responsável pelo agendamento é o controlador
+                dos dados pessoais de seus próprios clientes. Solicitações de
+                privacidade devem ser encaminhadas diretamente ao estabelecimento
+                onde o atendimento foi ou será realizado.
+            </p>
+
+            <h2>8. Atualizações desta Política</h2>
+            <p>
+                Esta Política pode ser atualizada para refletir mudanças no
+                sistema, nas práticas do estabelecimento ou na legislação
+                aplicável. A versão disponibilizada nesta página será a vigente.
+            </p>
+
+            <p class="politica-nota">
+                Última atualização: setembro de 2026.
+            </p>
+        </article>
+    </main>
+
+    <script src="js/tema.js"></script>
+    <script>
+        const parametrosRetorno = new URLSearchParams(location.search);
+        const slugRetorno = parametrosRetorno.get("barbearia") || parametrosRetorno.get("slug");
+        if (slugRetorno) {
+            document.querySelector('a[href="index.html"]').href =
+                "index.html?barbearia=" + encodeURIComponent(slugRetorno);
+        }
+    </script>
+</body>
+</html>

@@ -17,6 +17,23 @@
 
     }
 
+    // =========================================================
+    // SEGURANÇA DE SAÍDA HTML
+    // =========================================================
+
+    function escaparHtml(valor) {
+
+        return String(
+            valor ?? ""
+        )
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+
+    }
+
     const DIAS = [
         { numero: 0, nome: "Domingo" },
         { numero: 1, nome: "Segunda-feira" },
@@ -259,10 +276,10 @@
 
                         return `
                             <option
-                                value="${profissional.id}"
+                                value="${escaparHtml(profissional.id)}"
                                 ${selecionado}
                             >
-                                ${profissional.nome}
+                                ${escaparHtml(profissional.nome)}
                             </option>
                         `;
                     }
@@ -1068,19 +1085,31 @@
     async function carregarTudo() {
         garantirSeletorProfissional();
 
-        if (!profissionaisExpediente.length) {
-            try {
-                await carregarProfissionaisExpediente();
-            } catch (erro) {
-                if (listaDiasExpediente) {
-                    listaDiasExpediente.innerHTML = `
-                        <div class="estado-carregando-admin">
-                            Não foi possível carregar os profissionais.
-                        </div>
-                    `;
-                }
-                return;
+        /*
+         * Sempre atualiza a lista de profissionais ativos.
+         *
+         * Antes, a lista só era buscada quando
+         * profissionaisExpediente estava vazia. Isso fazia com que
+         * um profissional ativado depois do primeiro carregamento
+         * não aparecesse no seletor do Expediente até um refresh
+         * completo da aplicação.
+         *
+         * Com esta atualização, o admin vê imediatamente todos os
+         * profissionais ativos da barbearia. Para um usuário com
+         * papel "profissional", o próprio RLS do banco continua
+         * limitando a consulta ao profissional vinculado ao login.
+         */
+        try {
+            await carregarProfissionaisExpediente();
+        } catch (erro) {
+            if (listaDiasExpediente) {
+                listaDiasExpediente.innerHTML = `
+                    <div class="estado-carregando-admin">
+                        Não foi possível carregar os profissionais.
+                    </div>
+                `;
             }
+            return;
         }
 
         if (!obterProfissionalSelecionadoId()) {
@@ -1407,80 +1436,35 @@
                 "Salvando...";
         }
 
-        for (const item of configuracao) {
-            const existente =
-                horariosCarregados.find(
-                    function (registro) {
-                        return (
-                            Number(
-                                registro.dia_semana
-                            ) ===
-                            item.dia_semana
-                        );
-                    }
-                );
+        const { error } = await supabaseV2.rpc(
+            "salvar_expediente_semanal",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId(),
+                p_profissional_id:
+                    obterProfissionalSelecionadoId(),
+                p_configuracao:
+                    configuracao
+            }
+        );
 
-            let resultado;
+        if (error) {
+            console.error(
+                "Erro ao salvar expediente:",
+                error
+            );
 
-            if (existente) {
-                resultado =
-                    await supabaseV2
-                        .from(
-                            "horarios_profissionais"
-                        )
-                        .update({
-                            hora_inicio:
-                                item.hora_inicio,
-                            hora_fim:
-                                item.hora_fim,
-                            ativo:
-                                item.ativo
-                        })
-                        .eq(
-                            "id",
-                            existente.id
-                        )
-                        .eq(
-                            "profissional_id",
-                            obterProfissionalSelecionadoId()
-                        );
-            } else {
-                resultado =
-                    await supabaseV2
-                        .from(
-                            "horarios_profissionais"
-                        )
-                        .insert({
-                            profissional_id:
-                                obterProfissionalSelecionadoId(),
-                            dia_semana:
-                                item.dia_semana,
-                            hora_inicio:
-                                item.hora_inicio,
-                            hora_fim:
-                                item.hora_fim,
-                            ativo:
-                                item.ativo
-                        });
+            if (statusExpediente) {
+                statusExpediente.textContent =
+                    "Erro ao salvar.";
             }
 
-            if (resultado.error) {
-                console.error(
-                    "Erro ao salvar expediente:",
-                    resultado.error
-                );
+            alert(
+                error.message ||
+                "Não foi possível salvar o expediente."
+            );
 
-                if (statusExpediente) {
-                    statusExpediente.textContent =
-                        "Erro ao salvar.";
-                }
-
-                alert(
-                    "Não foi possível salvar o expediente."
-                );
-
-                return;
-            }
+            return;
         }
 
         if (statusExpediente) {

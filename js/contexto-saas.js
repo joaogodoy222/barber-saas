@@ -4,16 +4,34 @@
     let contextoAtual = null;
     let carregando = null;
 
+    function erroControlado(mensagem, erroTecnico) {
+        if (erroTecnico) {
+            console.error(mensagem, erroTecnico);
+        }
+
+        return new Error(mensagem);
+    }
+
     async function carregar() {
         if (contextoAtual) return contextoAtual;
         if (carregando) return carregando;
 
         carregando = (async function () {
-            const { data: { session }, error: erroSessao } =
-                await supabaseV2.auth.getSession();
+            const {
+                data: { session },
+                error: erroSessao
+            } = await supabaseV2.auth.getSession();
 
-            if (erroSessao) throw erroSessao;
-            if (!session?.user) throw new Error("Usuário não autenticado.");
+            if (erroSessao) {
+                throw erroControlado(
+                    "Não foi possível validar sua sessão. Tente novamente.",
+                    erroSessao
+                );
+            }
+
+            if (!session?.user) {
+                throw new Error("Usuário não autenticado.");
+            }
 
             const { data: vinculo, error: erroVinculo } =
                 await supabaseV2
@@ -24,7 +42,12 @@
                     .limit(1)
                     .maybeSingle();
 
-            if (erroVinculo) throw erroVinculo;
+            if (erroVinculo) {
+                throw erroControlado(
+                    "Não foi possível carregar o vínculo da sua conta com a barbearia.",
+                    erroVinculo
+                );
+            }
 
             if (!vinculo) {
                 throw new Error(
@@ -35,12 +58,17 @@
             const { data: barbearia, error: erroBarbearia } =
                 await supabaseV2
                     .from("barbearias")
-                    .select("id, nome, slug, telefone, ativo, created_at")
+                    .select("id, nome, slug, timezone, ativo")
                     .eq("id", vinculo.barbearia_id)
                     .eq("ativo", true)
                     .single();
 
-            if (erroBarbearia) throw erroBarbearia;
+            if (erroBarbearia) {
+                throw erroControlado(
+                    "Não foi possível carregar os dados da barbearia.",
+                    erroBarbearia
+                );
+            }
 
             contextoAtual = {
                 usuario: session.user,
@@ -81,7 +109,10 @@
     function limpar() {
         contextoAtual = null;
         carregando = null;
-        document.dispatchEvent(new CustomEvent("saas:contexto-limpo"));
+
+        document.dispatchEvent(
+            new CustomEvent("saas:contexto-limpo")
+        );
     }
 
     window.contextoSaaS = {

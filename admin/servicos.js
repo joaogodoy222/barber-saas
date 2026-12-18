@@ -4,7 +4,7 @@
 
 
     // =====================================================
-    // CONFIGURAÇÃO
+    // CONFIGURA\u00c7\u00c3O
     // =====================================================
 
     function obterBarbeariaId() {
@@ -15,12 +15,30 @@
         if (!barbeariaId) {
 
             throw new Error(
-                "Barbearia não identificada no contexto SaaS."
+                "Barbearia n\u00e3o identificada no contexto SaaS."
             );
 
         }
 
         return barbeariaId;
+
+    }
+
+
+    // =====================================================
+    // SEGURANÇA DE SAÍDA HTML
+    // =====================================================
+
+    function escaparHtml(valor) {
+
+        return String(
+            valor ?? ""
+        )
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
 
     }
 
@@ -75,17 +93,52 @@
     // PLANO / LIMITES
     // =====================================================
     function mensagemLimitePlano(erro) {
-        const mensagem = String(erro?.message || erro?.details || "");
-        if (!mensagem.includes("LIMITE_PLANO_SERVICOS")) return null;
-        return mensagem.replace("LIMITE_PLANO_SERVICOS:", "").trim();
+
+        const mensagem =
+            String(
+                erro?.message ||
+                erro?.details ||
+                ""
+            );
+
+        if (
+            !mensagem.includes(
+                "LIMITE_PLANO_SERVICOS"
+            )
+        ) {
+            return null;
+        }
+
+        /*
+         * O banco continua sendo a autoridade do limite,
+         * mas não exibimos texto bruto do Postgres/Supabase
+         * diretamente ao usuário.
+         */
+        return (
+            "O limite de serviços do seu plano foi atingido. " +
+            "Para adicionar ou reativar outro serviço, altere o plano."
+        );
+
     }
 
     async function carregarUsoPlano() {
-        const { data, error } = await supabaseV2.rpc("obter_uso_plano", {
-            p_barbearia_id: obterBarbeariaId()
-        });
-        if (error) throw error;
-        usoPlano = data || null;
+        const barbeariaId = obterBarbeariaId();
+        const [permissoesResp, usoResp] = await Promise.all([
+            supabaseV2.rpc("obter_permissoes_saas", { p_barbearia_id: barbeariaId }),
+            supabaseV2.rpc("obter_uso_plano", { p_barbearia_id: barbeariaId })
+        ]);
+        if (permissoesResp.error) throw permissoesResp.error;
+        if (usoResp.error) throw usoResp.error;
+        const permissoes = permissoesResp.data || {};
+        const usoOriginal = usoResp.data || {};
+        usoPlano = {
+            ...usoOriginal,
+            plano: { ...(usoOriginal.plano || {}), nome: permissoes.em_teste ? "Teste gr\u00e1tis" : (permissoes.nome || usoOriginal.plano?.nome) },
+            servicos: {
+                ...(usoOriginal.servicos || {}),
+                limite: permissoes?.limites?.servicos ?? null
+            }
+        };
         atualizarInterfacePlano();
         return usoPlano;
     }
@@ -114,18 +167,18 @@
 
         if (limite == null) {
             botaoNovoServico.disabled = false;
-            aviso.textContent = `${usados} serviço(s) ativo(s) · ${plano} sem limite`;
+            aviso.textContent = `${usados} servi\u00e7o(s) ativo(s) \u00b7 ${plano} sem limite`;
             return;
         }
 
         const atingido = usados >= Number(limite);
         botaoNovoServico.disabled = atingido;
         botaoNovoServico.title = atingido
-            ? `Limite de ${limite} serviço(s) atingido no plano ${plano}.`
+            ? `Limite de ${limite} servi\u00e7o(s) atingido no plano ${plano}.`
             : "";
         aviso.textContent = atingido
-            ? `${usados} de ${limite} serviço(s) utilizados · limite do ${plano} atingido`
-            : `${usados} de ${limite} serviço(s) utilizados · ${plano}`;
+            ? `${usados} de ${limite} servi\u00e7o(s) utilizados \u00b7 limite do ${plano} atingido`
+            : `${usados} de ${limite} servi\u00e7o(s) utilizados \u00b7 ${plano}`;
     }
 
 
@@ -264,7 +317,7 @@
 
 
     // =====================================================
-    // CARREGAR SERVIÇOS
+    // CARREGAR SERVI\u00c7OS
     // =====================================================
 
     async function carregarServicos() {
@@ -283,7 +336,7 @@
 
         listaServicosAdmin.innerHTML = `
             <div class="estado-carregando-admin">
-                Carregando serviços...
+                Carregando servi\u00e7os...
             </div>
         `;
 
@@ -325,14 +378,14 @@
             if (error) {
 
                 console.error(
-                    "Erro ao carregar serviços:",
+                    "Erro ao carregar servi\u00e7os:",
                     error
                 );
 
 
                 listaServicosAdmin.innerHTML = `
                     <div class="estado-carregando-admin">
-                        Não foi possível carregar os serviços.
+                        N\u00e3o foi poss\u00edvel carregar os servi\u00e7os.
                     </div>
                 `;
 
@@ -358,14 +411,14 @@
         } catch (erro) {
 
             console.error(
-                "Erro inesperado ao carregar serviços:",
+                "Erro inesperado ao carregar servi\u00e7os:",
                 erro
             );
 
 
             listaServicosAdmin.innerHTML = `
                 <div class="estado-carregando-admin">
-                    Não foi possível carregar os serviços.
+                    N\u00e3o foi poss\u00edvel carregar os servi\u00e7os.
                 </div>
             `;
 
@@ -451,9 +504,9 @@
 
             listaServicosAdmin.innerHTML = `
                 <div class="estado-carregando-admin">
-                    <strong>Cadastre seu primeiro serviço</strong>
+                    <strong>Cadastre seu primeiro servi\u00e7o</strong>
                     <br>
-                    Informe nome, preço e duração para começar
+                    Informe nome, pre\u00e7o e dura\u00e7\u00e3o para come\u00e7ar
                     a montar o agendamento online da barbearia.
                 </div>
             `;
@@ -483,13 +536,20 @@
                     <div class="servico-admin-info">
 
                         <strong>
-                            ${servico.nome}
+                            ${
+                                escaparHtml(
+                                    servico.nome ||
+                                    "Serviço"
+                                )
+                            }
                         </strong>
 
                         <p>
                             ${
-                                servico.descricao ||
-                                "Sem descrição"
+                                escaparHtml(
+                                    servico.descricao ||
+                                    "Sem descrição"
+                                )
                             }
                         </p>
 
@@ -497,7 +557,11 @@
                             servico.categoria
                                 ? `
                                     <span class="servico-categoria">
-                                        ${servico.categoria}
+                                        ${
+                                            escaparHtml(
+                                                servico.categoria
+                                            )
+                                        }
                                     </span>
                                 `
                                 : ""
@@ -509,7 +573,7 @@
                     <div class="servico-admin-dado">
 
                         <span>
-                            Preço
+                            Pre\u00e7o
                         </span>
 
                         <strong>
@@ -524,7 +588,7 @@
                     <div class="servico-admin-dado">
 
                         <span>
-                            Duração
+                            Dura\u00e7\u00e3o
                         </span>
 
                         <strong>
@@ -543,7 +607,7 @@
                                     : "inativo"
                             }"
                             type="button"
-                            data-id="${servico.id}"
+                            data-id="${escaparHtml(servico.id)}"
                             data-ativo="${servico.ativo}"
                         >
                             ${
@@ -559,7 +623,7 @@
                     <button
                         class="botao-editar-servico"
                         type="button"
-                        data-id="${servico.id}"
+                        data-id="${escaparHtml(servico.id)}"
                     >
                         Editar
                     </button>
@@ -665,7 +729,7 @@
             const limite = usoPlano?.servicos?.limite;
             const plano = usoPlano?.plano?.nome || "atual";
             alert(
-                `Você já utiliza ${limite} de ${limite} serviço(s), limite do plano ${plano}. Para adicionar outro serviço, será necessário mudar de plano.`
+                `Voc\u00ea j\u00e1 utiliza ${limite} de ${limite} servi\u00e7o(s), limite do plano ${plano}. Para adicionar outro servi\u00e7o, ser\u00e1 necess\u00e1rio mudar de plano.`
             );
             return;
         }
@@ -686,7 +750,7 @@
 
 
         tituloModalServico.textContent =
-            "Novo serviço";
+            "Novo servi\u00e7o";
 
 
         modalServico.classList.add(
@@ -703,7 +767,7 @@
 
 
     // =====================================================
-    // ABRIR EDIÇÃO
+    // ABRIR EDI\u00c7\u00c3O
     // =====================================================
 
     function abrirEdicaoServico(id) {
@@ -728,7 +792,7 @@
         if (!servico) {
 
             console.error(
-                "Serviço não encontrado:",
+                "Servi\u00e7o n\u00e3o encontrado:",
                 id
             );
 
@@ -773,7 +837,7 @@
 
 
         tituloModalServico.textContent =
-            "Editar serviço";
+            "Editar servi\u00e7o";
 
 
         modalServico.classList.add(
@@ -872,7 +936,7 @@
 
                 alert(
                     mensagemLimite ||
-                    "Não foi possível alterar o status."
+                    "N\u00e3o foi poss\u00edvel alterar o status."
                 );
 
                 if (mensagemLimite) {
@@ -912,7 +976,7 @@
             );
 
             alert(
-                "Não foi possível alterar o status."
+                "N\u00e3o foi poss\u00edvel alterar o status."
             );
 
 
@@ -927,7 +991,7 @@
 
 
     // =====================================================
-    // VINCULAR SERVIÇO AO PRIMEIRO PROFISSIONAL
+    // VINCULAR SERVI\u00c7O AO PRIMEIRO PROFISSIONAL
     // =====================================================
 
     async function vincularServicoAoProfissionalUnico(
@@ -966,7 +1030,7 @@
             if (erroProfissionais) {
 
                 console.error(
-                    "Erro ao verificar profissionais do serviço:",
+                    "Erro ao verificar profissionais do servi\u00e7o:",
                     erroProfissionais
                 );
 
@@ -975,8 +1039,8 @@
 
 
             // No onboarding existe apenas o profissional dono.
-            // Também ajuda barbearias solo sem interferir em equipes:
-            // se houver dois ou mais profissionais, o vínculo continua
+            // Tamb\u00e9m ajuda barbearias solo sem interferir em equipes:
+            // se houver dois ou mais profissionais, o v\u00ednculo continua
             // sendo escolhido manualmente na tela Profissionais.
             if (
                 !profissionais ||
@@ -1014,7 +1078,7 @@
             if (erroVinculo) {
 
                 console.error(
-                    "Serviço salvo, mas não foi possível vinculá-lo ao profissional:",
+                    "Servi\u00e7o salvo, mas n\u00e3o foi poss\u00edvel vincul\u00e1-lo ao profissional:",
                     erroVinculo
                 );
             }
@@ -1023,7 +1087,7 @@
         } catch (erro) {
 
             console.error(
-                "Erro inesperado ao vincular serviço ao profissional:",
+                "Erro inesperado ao vincular servi\u00e7o ao profissional:",
                 erro
             );
         }
@@ -1031,7 +1095,7 @@
 
 
     // =====================================================
-    // SALVAR SERVIÇO
+    // SALVAR SERVI\u00c7O
     // =====================================================
 
     async function salvarServico(
@@ -1076,7 +1140,7 @@
         if (!nome) {
 
             alert(
-                "Informe o nome do serviço."
+                "Informe o nome do servi\u00e7o."
             );
 
             return;
@@ -1090,7 +1154,7 @@
         ) {
 
             alert(
-                "Informe um preço válido."
+                "Informe um pre\u00e7o v\u00e1lido."
             );
 
             return;
@@ -1104,7 +1168,7 @@
         ) {
 
             alert(
-                "Informe uma duração válida."
+                "Informe uma dura\u00e7\u00e3o v\u00e1lida."
             );
 
             return;
@@ -1201,7 +1265,7 @@
             if (resultado.error) {
 
                 console.error(
-                    "Erro ao salvar serviço:",
+                    "Erro ao salvar servi\u00e7o:",
                     resultado.error
                 );
 
@@ -1210,7 +1274,7 @@
 
                 alert(
                     mensagemLimite ||
-                    "Não foi possível salvar o serviço."
+                    "N\u00e3o foi poss\u00edvel salvar o servi\u00e7o."
                 );
 
                 if (mensagemLimite) {
@@ -1267,7 +1331,7 @@
         } catch (erro) {
 
             console.error(
-                "Erro inesperado ao salvar serviço:",
+                "Erro inesperado ao salvar servi\u00e7o:",
                 erro
             );
 
@@ -1276,7 +1340,7 @@
 
             alert(
                 mensagemLimite ||
-                "Não foi possível salvar o serviço."
+                "N\u00e3o foi poss\u00edvel salvar o servi\u00e7o."
             );
 
             if (mensagemLimite) {
@@ -1291,7 +1355,7 @@
 
 
             botaoSalvarServico.textContent =
-                "Salvar serviço";
+                "Salvar servi\u00e7o";
 
         }
 
@@ -1548,7 +1612,7 @@
 
 
     // =====================================================
-    // PREPARAÇÃO
+    // PREPARA\u00c7\u00c3O
     // =====================================================
 
     if (

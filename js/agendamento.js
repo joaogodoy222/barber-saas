@@ -13,6 +13,493 @@ const estadoAgendamento = {
 let barbeariaPublica = null;
 
 
+// =====================================================
+// PROTEÇÃO ANTI-BOT — CLOUDFLARE TURNSTILE
+// =====================================================
+// A Site Key é pública e pode ficar no frontend.
+// A Secret Key permanece somente nos Secrets do Supabase.
+
+const TURNSTILE_SITE_KEY =
+    "0x4AAAAAAEzQRQJ6RxHM4V7H";
+
+const TURNSTILE_SCRIPT_ID =
+    "cloudflare-turnstile-script";
+
+let turnstileWidgetId = null;
+let turnstileTokenAgendamento = "";
+let etapaTurnstileAnterior = null;
+let promessaScriptTurnstile = null;
+
+
+function obterContainerTurnstile() {
+
+    let container =
+        document.querySelector(
+            "#turnstile-agendamento-container"
+        );
+
+    if (container) {
+        return container;
+    }
+
+    container = document.createElement("div");
+    container.id =
+        "turnstile-agendamento-container";
+
+    container.hidden = true;
+    container.style.margin = "16px 0";
+    container.style.display = "flex";
+    container.style.flexDirection = "column";
+    container.style.alignItems = "center";
+    container.style.gap = "8px";
+
+    const titulo = document.createElement("p");
+    titulo.textContent =
+        "Verificação de segurança";
+    titulo.style.margin = "0";
+    titulo.style.fontSize = "0.9rem";
+    titulo.style.opacity = "0.8";
+
+    const widget = document.createElement("div");
+    widget.id = "turnstile-agendamento-widget";
+
+    const mensagem = document.createElement("p");
+    mensagem.id =
+        "turnstile-agendamento-mensagem";
+    mensagem.textContent =
+        "Carregando verificação de segurança...";
+    mensagem.style.margin = "0";
+    mensagem.style.fontSize = "0.82rem";
+    mensagem.style.opacity = "0.75";
+    mensagem.style.textAlign = "center";
+
+    container.appendChild(titulo);
+    container.appendChild(widget);
+    container.appendChild(mensagem);
+
+    if (
+        botaoContinuar &&
+        botaoContinuar.parentElement
+    ) {
+        botaoContinuar.parentElement.insertBefore(
+            container,
+            botaoContinuar
+        );
+    } else {
+        document.body.appendChild(container);
+    }
+
+    return container;
+}
+
+
+function atualizarMensagemTurnstile(mensagem) {
+
+    const elemento =
+        document.querySelector(
+            "#turnstile-agendamento-mensagem"
+        );
+
+    if (elemento) {
+        elemento.textContent = mensagem || "";
+    }
+}
+
+
+function carregarScriptTurnstile() {
+
+    if (
+        window.turnstile &&
+        typeof window.turnstile.render === "function"
+    ) {
+        return Promise.resolve();
+    }
+
+    if (promessaScriptTurnstile) {
+        return promessaScriptTurnstile;
+    }
+
+    promessaScriptTurnstile =
+        new Promise(function (resolve, reject) {
+
+            const existente =
+                document.getElementById(
+                    TURNSTILE_SCRIPT_ID
+                );
+
+            if (existente) {
+
+                const aguardar = function () {
+
+                    if (
+                        window.turnstile &&
+                        typeof window.turnstile.render ===
+                            "function"
+                    ) {
+                        resolve();
+                        return;
+                    }
+
+                    window.setTimeout(
+                        aguardar,
+                        100
+                    );
+                };
+
+                aguardar();
+                return;
+            }
+
+            const script =
+                document.createElement("script");
+
+            script.id = TURNSTILE_SCRIPT_ID;
+            script.src =
+                "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+            script.async = true;
+            script.defer = true;
+
+            script.onload = function () {
+
+                if (
+                    window.turnstile &&
+                    typeof window.turnstile.render ===
+                        "function"
+                ) {
+                    resolve();
+                    return;
+                }
+
+                reject(
+                    new Error(
+                        "TURNSTILE_NAO_CARREGADO"
+                    )
+                );
+            };
+
+            script.onerror = function () {
+                reject(
+                    new Error(
+                        "TURNSTILE_SCRIPT_FALHOU"
+                    )
+                );
+            };
+
+            document.head.appendChild(script);
+        });
+
+    return promessaScriptTurnstile;
+}
+
+
+async function renderizarTurnstileAgendamento() {
+
+    obterContainerTurnstile();
+
+    try {
+
+        await carregarScriptTurnstile();
+
+        if (turnstileWidgetId !== null) {
+            return;
+        }
+
+        atualizarMensagemTurnstile(
+            "Conclua a verificação para confirmar o agendamento."
+        );
+
+        turnstileWidgetId =
+            window.turnstile.render(
+                "#turnstile-agendamento-widget",
+                {
+                    sitekey:
+                        TURNSTILE_SITE_KEY,
+                    action:
+                        "agendamento_publico",
+                    theme: "auto",
+                    callback: function (token) {
+
+                        turnstileTokenAgendamento =
+                            String(token || "");
+
+                        atualizarMensagemTurnstile(
+                            turnstileTokenAgendamento
+                                ? "Verificação concluída."
+                                : "Conclua a verificação de segurança."
+                        );
+
+                        if (
+                            estadoAgendamento.etapa === 6
+                        ) {
+                            botaoContinuar.disabled =
+                                !turnstileTokenAgendamento;
+                        }
+                    },
+                    "expired-callback": function () {
+
+                        turnstileTokenAgendamento = "";
+
+                        atualizarMensagemTurnstile(
+                            "A verificação expirou. Faça novamente."
+                        );
+
+                        if (
+                            estadoAgendamento.etapa === 6
+                        ) {
+                            botaoContinuar.disabled = true;
+                        }
+                    },
+                    "error-callback": function () {
+
+                        turnstileTokenAgendamento = "";
+
+                        atualizarMensagemTurnstile(
+                            "Não foi possível carregar a verificação. Tente novamente."
+                        );
+
+                        if (
+                            estadoAgendamento.etapa === 6
+                        ) {
+                            botaoContinuar.disabled = true;
+                        }
+                    }
+                }
+            );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar Turnstile:",
+            erro
+        );
+
+        atualizarMensagemTurnstile(
+            "Não foi possível carregar a verificação de segurança."
+        );
+
+        turnstileTokenAgendamento = "";
+
+        if (
+            estadoAgendamento.etapa === 6
+        ) {
+            botaoContinuar.disabled = true;
+        }
+    }
+}
+
+
+function reiniciarTurnstileAgendamento() {
+
+    turnstileTokenAgendamento = "";
+
+    if (
+        window.turnstile &&
+        turnstileWidgetId !== null
+    ) {
+        try {
+            window.turnstile.reset(
+                turnstileWidgetId
+            );
+        } catch (erro) {
+            console.warn(
+                "Não foi possível reiniciar Turnstile:",
+                erro
+            );
+        }
+    }
+
+    if (
+        estadoAgendamento.etapa === 6
+    ) {
+        botaoContinuar.disabled = true;
+    }
+}
+
+
+function sincronizarTurnstileComEtapa(etapa) {
+
+    const container =
+        obterContainerTurnstile();
+
+    if (etapa !== 6) {
+
+        container.hidden = true;
+        container.style.display = "none";
+
+        if (etapaTurnstileAnterior === 6) {
+            turnstileTokenAgendamento = "";
+        }
+
+        etapaTurnstileAnterior = etapa;
+        return;
+    }
+
+    container.hidden = false;
+    container.style.display = "flex";
+
+    const entrouAgoraNaEtapa =
+        etapaTurnstileAnterior !== 6;
+
+    etapaTurnstileAnterior = 6;
+
+    if (entrouAgoraNaEtapa) {
+
+        turnstileTokenAgendamento = "";
+        botaoContinuar.disabled = true;
+
+        if (
+            window.turnstile &&
+            turnstileWidgetId !== null
+        ) {
+            try {
+                window.turnstile.reset(
+                    turnstileWidgetId
+                );
+            } catch (erro) {
+                console.warn(
+                    "Não foi possível reiniciar Turnstile:",
+                    erro
+                );
+            }
+        }
+    }
+
+    renderizarTurnstileAgendamento();
+}
+
+
+async function extrairMensagemErroEdge(erro) {
+
+    const fallback =
+        "Não foi possível confirmar o agendamento.";
+
+    try {
+
+        const resposta = erro?.context;
+
+        if (
+            resposta &&
+            typeof resposta.clone === "function"
+        ) {
+            const corpo =
+                await resposta.clone().json();
+
+            if (
+                corpo &&
+                typeof corpo.message === "string" &&
+                corpo.message.trim()
+            ) {
+                return corpo.message.trim();
+            }
+        }
+
+    } catch (_) {
+        // Nunca expõe detalhes técnicos do erro ao cliente.
+    }
+
+    return fallback;
+}
+
+
+function escaparHtml(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+
+// =====================================================
+// FUSO HORÁRIO DA BARBEARIA
+// =====================================================
+// new Date() + setHours() + toISOString() sempre calculam
+// no fuso do navegador do visitante, não no fuso da
+// barbearia. Se o cliente estiver com o aparelho em outro
+// fuso, o horário agendado sai errado. Esta função converte
+// um horário "de parede" (ano/mês/dia/hora/minuto) no fuso
+// da barbearia para o instante UTC correto, sem depender de
+// biblioteca externa.
+
+function converterParaUtcNoFusoDaBarbearia(
+    ano,
+    mes,
+    dia,
+    hora,
+    minuto,
+    timeZone
+) {
+
+    if (!timeZone) {
+        // Sem fuso configurado, mantém o comportamento antigo
+        // (fuso do navegador) como último recurso.
+        return new Date(
+            ano,
+            mes - 1,
+            dia,
+            hora,
+            minuto,
+            0,
+            0
+        );
+    }
+
+    const palpiteUtc =
+        Date.UTC(
+            ano,
+            mes - 1,
+            dia,
+            hora,
+            minuto,
+            0
+        );
+
+    const partes =
+        new Intl.DateTimeFormat("en-US", {
+            timeZone,
+            hourCycle: "h23",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        })
+            .formatToParts(new Date(palpiteUtc))
+            .reduce(
+                function (acumulado, parte) {
+                    acumulado[parte.type] = parte.value;
+                    return acumulado;
+                },
+                {}
+            );
+
+    const comoSeFosseUtc =
+        Date.UTC(
+            Number(partes.year),
+            Number(partes.month) - 1,
+            Number(partes.day),
+            Number(partes.hour),
+            Number(partes.minute),
+            Number(partes.second)
+        );
+
+    const offsetMs =
+        comoSeFosseUtc - palpiteUtc;
+
+    return new Date(palpiteUtc - offsetMs);
+}
+
+
+function timezoneDaBarbearia() {
+    return (
+        barbeariaPublica?.timezone ||
+        "America/Sao_Paulo"
+    );
+}
+
+
 
 async function carregarBarbeariaPublica() {
 
@@ -35,24 +522,22 @@ async function carregarBarbeariaPublica() {
 
 
     const {
-        data,
+        data: dadosBarbearia,
         error
     } =
         await supabaseV2
-            .from("barbearias")
-            .select(
-                "id, nome, slug, telefone, ativo"
-            )
-            .eq(
-                "slug",
-                slug
-            )
-            .eq(
-                "ativo",
-                true
-            )
-            .limit(1)
-            .maybeSingle();
+            .rpc(
+                "obter_barbearia_publica",
+                {
+                    p_slug: slug
+                }
+            );
+
+    const data =
+        Array.isArray(dadosBarbearia) &&
+        dadosBarbearia.length
+            ? dadosBarbearia[0]
+            : null;
 
 
     if (error) {
@@ -75,6 +560,8 @@ async function carregarBarbeariaPublica() {
 
 
     barbeariaPublica = data;
+    mesCalendario = hojeNaBarbearia();
+    mesCalendario.setDate(1);
 
     aplicarIdentidadeBarbearia();
 
@@ -218,6 +705,11 @@ const inputClienteNome =
 const inputClienteWhatsapp =
     document.querySelector("#cliente-whatsapp");
 
+const inputClienteCienciaPrivacidade =
+    document.querySelector(
+        "#cliente-ciencia-privacidade"
+    );
+
     inputClienteWhatsapp.addEventListener(
     "input",
     function () {
@@ -255,17 +747,13 @@ const inputClienteWhatsapp =
 async function carregarServicos() {
 
     const { data: servicos, error } = await supabaseV2
-        .from("servicos_v2")
-        .select(
-            "id, nome, descricao, preco, duracao_minutos, categoria"
-        )
-        .eq(
-            "barbearia_id",
-            obterBarbeariaId()
-        )
-        .eq("ativo", true)
-        .eq("permite_agendamento_online", true)
-        .order("nome");
+        .rpc(
+            "listar_servicos_publico",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId()
+            }
+        );
 
 
     if (error) {
@@ -320,11 +808,11 @@ async function carregarServicos() {
             </div>
 
             <h3>
-                ${servico.nome}
+                ${escaparHtml(servico.nome)}
             </h3>
 
             <p>
-                ${servico.descricao || "Serviço profissional"}
+                ${escaparHtml(servico.descricao || "Serviço profissional")}
             </p>
 
             <div class="servico-informacoes">
@@ -761,38 +1249,38 @@ if (
         <div class="resumo-final-linha">
             <span>Cliente</span>
             <strong>
-                ${
+                ${escaparHtml(
     nomeCliente.charAt(0).toUpperCase() +
     nomeCliente.slice(1)
-}
+)}
             </strong>
         </div>
 
         <div class="resumo-final-linha">
             <span>WhatsApp</span>
             <strong>
-                ${formatarWhatsApp(whatsappCliente).replace(
+                ${escaparHtml(formatarWhatsApp(whatsappCliente).replace(
     /(\(\d{2}\))\s\d{5}-(\d{4})/,
     "$1 *****-$2"
-)}
+))}
             </strong>
         </div>
 
         <div class="resumo-final-linha">
             <span>Profissional</span>
             <strong>
-                ${
+                ${escaparHtml(
                     profissional
                         ? profissional.nome
                         : "-"
-                }
+                )}
             </strong>
         </div>
 
         <div class="resumo-final-linha">
             <span>Serviços</span>
             <strong>
-                ${nomesServicos || "-"}
+                ${escaparHtml(nomesServicos || "-")}
             </strong>
         </div>
 
@@ -839,6 +1327,8 @@ function atualizarBotaoContinuar() {
 
     const etapa =
         estadoAgendamento.etapa;
+
+    sincronizarTurnstileComEtapa(etapa);
 
 
     if (etapa === 1) {
@@ -887,7 +1377,8 @@ function atualizarBotaoContinuar() {
 
     if (etapa === 6) {
 
-        botaoContinuar.disabled = false;
+        botaoContinuar.disabled =
+            !turnstileTokenAgendamento;
 
         botaoContinuar.innerHTML = `
             Confirmar agendamento
@@ -925,6 +1416,16 @@ async function finalizarAgendamento() {
         return;
     }
 
+    if (
+        !inputClienteCienciaPrivacidade?.checked
+    ) {
+        alert(
+            "Confirme a ciência sobre a Política de Privacidade antes de finalizar."
+        );
+        mostrarEtapa(5);
+        return;
+    }
+
     if (!estadoAgendamento.servicos.length) {
         alert("Selecione pelo menos um serviço.");
         return;
@@ -938,17 +1439,17 @@ async function finalizarAgendamento() {
 
 
     const inicio =
-        new Date(
-            estadoAgendamento.data
+        converterParaUtcNoFusoDaBarbearia(
+            estadoAgendamento.data.getFullYear(),
+            estadoAgendamento.data.getMonth() + 1,
+            estadoAgendamento.data.getDate(),
+            hora,
+            minuto,
+            timezoneDaBarbearia()
         );
 
-    inicio.setHours(
-        hora,
-        minuto,
-        0,
-        0
-    );
 
+    if (horarioExpirado(inicio)) return;
 
     const idsServicos =
         estadoAgendamento.servicos.map(
@@ -964,29 +1465,49 @@ async function finalizarAgendamento() {
         "Confirmando...";
 
 
+    if (!turnstileTokenAgendamento) {
+
+        alert(
+            "Conclua a verificação de segurança antes de confirmar."
+        );
+
+        botaoContinuar.disabled = true;
+        return;
+    }
+
+
+    const tokenTurnstile =
+        turnstileTokenAgendamento;
+
+
     const {
-        data,
+        data: respostaSegura,
         error
-    } = await supabaseV2.rpc(
-        "criar_agendamento_publico",
+    } = await supabaseV2.functions.invoke(
+        "criar-agendamento-publico-seguro",
         {
-            p_barbearia_id:
-                obterBarbeariaId(),
+            body: {
+                turnstile_token:
+                    tokenTurnstile,
 
-            p_profissional_id:
-                estadoAgendamento.profissional.id,
+                barbearia_id:
+                    obterBarbeariaId(),
 
-            p_nome:
-                estadoAgendamento.cliente.nome,
+                profissional_id:
+                    estadoAgendamento.profissional.id,
 
-            p_whatsapp:
-                estadoAgendamento.cliente.whatsapp,
+                nome:
+                    estadoAgendamento.cliente.nome,
 
-            p_inicio:
-                inicio.toISOString(),
+                whatsapp:
+                    estadoAgendamento.cliente.whatsapp,
 
-            p_servicos:
-                idsServicos
+                inicio:
+                    inicio.toISOString(),
+
+                servicos:
+                    idsServicos
+            }
         }
     );
 
@@ -994,17 +1515,40 @@ async function finalizarAgendamento() {
     if (error) {
 
         console.error(
-            "Erro ao confirmar agendamento:",
+            "Erro ao confirmar agendamento seguro:",
             error
         );
 
+        const mensagem =
+            await extrairMensagemErroEdge(
+                error
+            );
+
+        alert(mensagem);
+
+        reiniciarTurnstileAgendamento();
+        atualizarBotaoContinuar();
+
+        return;
+    }
+
+
+    const data =
+        respostaSegura?.data ?? null;
+
+
+    if (!data) {
+
+        console.error(
+            "Resposta inválida da função segura:",
+            respostaSegura
+        );
+
         alert(
-            error.message ||
             "Não foi possível confirmar o agendamento."
         );
 
-        botaoContinuar.disabled = false;
-
+        reiniciarTurnstileAgendamento();
         atualizarBotaoContinuar();
 
         return;
@@ -1012,7 +1556,7 @@ async function finalizarAgendamento() {
 
 
     console.log(
-        "Agendamento criado:",
+        "Agendamento criado com proteção anti-bot:",
         data
     );
 
@@ -1026,8 +1570,7 @@ async function finalizarAgendamento() {
         data &&
         data.token_cliente
     ) {
-        localStorage.setItem(
-            "token_agendamento_cliente",
+        salvarTokenAgendamentoCliente(
             data.token_cliente
         );
     }
@@ -1041,6 +1584,11 @@ async function finalizarAgendamento() {
 
     estadoAgendamento.cliente.nome = "";
     estadoAgendamento.cliente.whatsapp = "";
+
+    if (inputClienteCienciaPrivacidade) {
+        inputClienteCienciaPrivacidade.checked =
+            false;
+    }
 
     inputClienteNome.value = "";
     inputClienteWhatsapp.value = "";
@@ -1096,12 +1644,21 @@ if (etapa === 5) {
         return;
     }
 
+    if (
+        !inputClienteCienciaPrivacidade?.checked
+    ) {
+        alert(
+            "Leia a Política de Privacidade e marque a ciência sobre o uso dos seus dados para continuar."
+        );
+        return;
+    }
+
     estadoAgendamento.cliente.nome =
         inputClienteNome.value.trim();
 
-        estadoAgendamento.cliente.whatsapp =
-    inputClienteWhatsapp.value
-        .replace(/\D/g, "");
+    estadoAgendamento.cliente.whatsapp =
+        inputClienteWhatsapp.value
+            .replace(/\D/g, "");
 
     mostrarEtapa(6);
 
@@ -1174,19 +1731,15 @@ async function carregarProfissionais() {
         data: vinculos,
         error
     } = await supabaseV2
-        .from("profissional_servicos")
-        .select(`
-            profissional_id,
-            servico_id,
-            profissionais (
-                id,
-                nome,
-                foto_url,
-                ativo
-            )
-        `)
-        .in("servico_id", idsServicos)
-        .eq("ativo", true);
+        .rpc(
+            "listar_profissional_servicos_publico",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId(),
+                p_servicos:
+                    idsServicos
+            }
+        );
 
 
     if (error) {
@@ -1214,72 +1767,56 @@ async function carregarProfissionais() {
 
     vinculos.forEach(function (vinculo) {
 
-        const profissional =
-            vinculo.profissionais;
+        const profissionalId =
+            vinculo.profissional_id;
 
 
-        if (!profissional) {
+        if (!profissionalId) {
             return;
         }
 
 
         if (
             !mapaProfissionais[
-                profissional.id
+                profissionalId
             ]
         ) {
 
             mapaProfissionais[
-                profissional.id
-            ] = {
-                profissional:
-                    profissional,
-
-                servicos:
-                    new Set()
-            };
+                profissionalId
+            ] = new Set();
         }
 
 
         mapaProfissionais[
-            profissional.id
-        ].servicos.add(
+            profissionalId
+        ].add(
             vinculo.servico_id
         );
 
     });
 
 
-    const candidatos =
-        Object.values(
+    const idsCandidatos =
+        Object.entries(
             mapaProfissionais
         )
-        .filter(function (item) {
+        .filter(function (entrada) {
+
+            const servicos =
+                entrada[1];
 
             return (
-                item.servicos.size ===
+                servicos.size ===
                 idsServicos.length
             );
 
         })
-        .map(function (item) {
+        .map(function (entrada) {
 
-            return item.profissional;
-
-        })
-        .filter(function (profissional) {
-
-            return profissional?.ativo === true;
+            return entrada[0];
 
         });
-
-
-    const idsCandidatos =
-        candidatos.map(
-            function (profissional) {
-                return profissional.id;
-            }
-        );
 
 
     let profissionaisCompativeis = [];
@@ -1292,24 +1829,12 @@ async function carregarProfissionais() {
             error: erroProfissionaisDaBarbearia
         } =
             await supabaseV2
-                .from("profissionais")
-                .select(
-                    "id, nome, foto_url, ativo"
-                )
-                .eq(
-                    "barbearia_id",
-                    obterBarbeariaId()
-                )
-                .eq(
-                    "ativo",
-                    true
-                )
-                .in(
-                    "id",
-                    idsCandidatos
-                )
-                .order(
-                    "nome"
+                .rpc(
+                    "listar_profissionais_publico",
+                    {
+                        p_barbearia_id:
+                            obterBarbeariaId()
+                    }
                 );
 
 
@@ -1333,8 +1858,26 @@ async function carregarProfissionais() {
         }
 
 
+        const idsPermitidos =
+            new Set(
+                idsCandidatos
+            );
+
+
         profissionaisCompativeis =
-            profissionaisDaBarbearia || [];
+            (
+                profissionaisDaBarbearia ||
+                []
+            )
+            .filter(function (
+                profissional
+            ) {
+
+                return idsPermitidos.has(
+                    profissional.id
+                );
+
+            });
     }
 
 
@@ -1378,7 +1921,7 @@ async function carregarProfissionais() {
                 </div>
 
                 <h3>
-                    ${profissional.nome}
+                    ${escaparHtml(profissional.nome)}
                 </h3>
 
                 <p>
@@ -1460,6 +2003,19 @@ function selecionarProfissional(
 // CALENDÁRIO
 // =========================================================
 
+function relogioLocal(fuso) {
+    const partes = new Intl.DateTimeFormat("en-US", {
+        timeZone: fuso, hourCycle: "h23", year: "numeric",
+        month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+    }).formatToParts(new Date());
+    return Object.fromEntries(partes.map(p => [p.type, p.value]));
+}
+
+function hojeNaBarbearia() {
+    const {year, month, day} = relogioLocal(timezoneDaBarbearia());
+    return new Date(+year, +month - 1, +day);
+}
+
 let mesCalendario = new Date();
 
 const tituloMes =
@@ -1492,15 +2048,17 @@ async function carregarCalendario() {
 
     const { data: horarios, error } =
         await supabaseV2
-            .from("horarios_profissionais")
-            .select(
-                "dia_semana, hora_inicio, hora_fim"
-            )
-            .eq(
-                "profissional_id",
-                estadoAgendamento.profissional.id
-            )
-            .eq("ativo", true);
+            .rpc(
+                "listar_horarios_profissional_publico",
+                {
+                    p_barbearia_id:
+                        obterBarbeariaId(),
+                    p_profissional_id:
+                        estadoAgendamento.profissional.id,
+                    p_dia_semana:
+                        null
+                }
+            );
 
 
     if (error) {
@@ -1562,25 +2120,19 @@ async function carregarCalendario() {
         error: erroExcecoes
     } =
         await supabaseV2
-            .from("excecoes_expediente")
-            .select(
-                "data, tipo, hora_inicio, hora_fim"
-            )
-            .eq(
-                "barbearia_id",
-                obterBarbeariaId()
-            )
-            .eq(
-                "profissional_id",
-                estadoAgendamento.profissional.id
-            )
-            .gte(
-                "data",
-                inicioMes
-            )
-            .lte(
-                "data",
-                fimMes
+            .rpc(
+                "listar_excecoes_expediente_publico",
+                {
+                    p_barbearia_id:
+                        obterBarbeariaId(),
+                    p_profissional_id:
+                        estadoAgendamento
+                            .profissional.id,
+                    p_data_inicio:
+                        inicioMes,
+                    p_data_fim:
+                        fimMes
+                }
             );
 
 
@@ -1689,7 +2241,7 @@ function renderizarCalendario(
     }
 
 
-    const hoje = new Date();
+    const hoje = hojeNaBarbearia();
 
     hoje.setHours(
         0,
@@ -2036,27 +2588,30 @@ async function carregarHorariosDisponiveis() {
 
 
     const {
-        data: excecaoData,
+        data: excecoesData,
         error: erroExcecaoData
     } =
         await supabaseV2
-            .from("excecoes_expediente")
-            .select(
-                "tipo, hora_inicio, hora_fim"
-            )
-            .eq(
-                "barbearia_id",
-                obterBarbeariaId()
-            )
-            .eq(
-                "profissional_id",
-                estadoAgendamento.profissional.id
-            )
-            .eq(
-                "data",
-                dataChave
-            )
-            .maybeSingle();
+            .rpc(
+                "listar_excecoes_expediente_publico",
+                {
+                    p_barbearia_id:
+                        obterBarbeariaId(),
+                    p_profissional_id:
+                        estadoAgendamento
+                            .profissional.id,
+                    p_data_inicio:
+                        dataChave,
+                    p_data_fim:
+                        dataChave
+                }
+            );
+
+    const excecaoData =
+        Array.isArray(excecoesData) &&
+        excecoesData.length
+            ? excecoesData[0]
+            : null;
 
 
     if (erroExcecaoData) {
@@ -2105,21 +2660,16 @@ async function carregarHorariosDisponiveis() {
         data: expedientes,
         error: erroExpediente
     } = await supabaseV2
-        .from("horarios_profissionais")
-        .select(
-            "hora_inicio, hora_fim"
-        )
-        .eq(
-            "profissional_id",
-            estadoAgendamento.profissional.id
-        )
-        .eq(
-            "dia_semana",
-            diaSemana
-        )
-        .eq(
-            "ativo",
-            true
+        .rpc(
+            "listar_horarios_profissional_publico",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId(),
+                p_profissional_id:
+                    estadoAgendamento.profissional.id,
+                p_dia_semana:
+                    diaSemana
+            }
         );
 
 
@@ -2183,29 +2733,25 @@ async function carregarHorariosDisponiveis() {
     // ==========================================
 
     const inicioDia =
-        new Date(
-            estadoAgendamento.data
+        converterParaUtcNoFusoDaBarbearia(
+            estadoAgendamento.data.getFullYear(),
+            estadoAgendamento.data.getMonth() + 1,
+            estadoAgendamento.data.getDate(),
+            0,
+            0,
+            timezoneDaBarbearia()
         );
-
-    inicioDia.setHours(
-        0,
-        0,
-        0,
-        0
-    );
 
 
     const fimDia =
-        new Date(
-            estadoAgendamento.data
+        converterParaUtcNoFusoDaBarbearia(
+            estadoAgendamento.data.getFullYear(),
+            estadoAgendamento.data.getMonth() + 1,
+            estadoAgendamento.data.getDate(),
+            23,
+            59,
+            timezoneDaBarbearia()
         );
-
-    fimDia.setHours(
-        23,
-        59,
-        59,
-        999
-    );
 
 
     // ==========================================
@@ -2326,7 +2872,7 @@ const duracaoTotal =
                     );
 
 
-                if (!possuiConflito) {
+                if (horarioInicio.getTime() > Date.now() && !possuiConflito) {
 
                     horariosDisponiveis.push(
                         minutosParaHorario(
@@ -2346,60 +2892,28 @@ const duracaoTotal =
         horariosDisponiveis
     );
 
-    function criarDataComHorario(
-    dataBase,
-    minutosDoDia
-) {
+}
 
-    let ano;
-    let mes;
-    let dia;
-
-    if (
-        typeof dataBase === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(dataBase)
-    ) {
-
-        const partes = dataBase.split("-");
-
-        ano = Number(partes[0]);
-        mes = Number(partes[1]) - 1;
-        dia = Number(partes[2]);
-
-    } else {
-
-        const dataOriginal =
-            new Date(dataBase);
-
-        ano = dataOriginal.getFullYear();
-        mes = dataOriginal.getMonth();
-        dia = dataOriginal.getDate();
-    }
-
-
-    const horas =
-        Math.floor(
-            minutosDoDia / 60
-        );
-
-    const minutos =
-        minutosDoDia % 60;
-
-
-    return new Date(
-        ano,
-        mes,
-        dia,
-        horas,
-        minutos,
-        0,
-        0
+function criarDataComHorario(data, minutos) {
+    return converterParaUtcNoFusoDaBarbearia(
+        data.getFullYear(), data.getMonth() + 1, data.getDate(),
+        Math.floor(minutos / 60), minutos % 60, timezoneDaBarbearia()
     );
 }
 
+function horarioExpirado(inicio) {
+    if (inicio.getTime() > Date.now()) return false;
+    estadoAgendamento.horario = null;
+    mostrarEtapa(4);
+    atualizarBotaoContinuar();
+    carregarHorariosDisponiveis();
+    alert("Esse horário já passou. Escolha outro horário ou volte para mudar a data.");
+    return true;
 }
 
 function selecionarHorario(horario, botao) {
+    const [h, m] = horario.split(":").map(Number);
+    if (horarioExpirado(criarDataComHorario(estadoAgendamento.data, h * 60 + m))) return;
 
     estadoAgendamento.horario = horario;
 
@@ -2504,11 +3018,11 @@ function mostrarErroPaginaPublica(
                     </span>
 
                     <h1>
-                        ${titulo}
+                        ${escaparHtml(titulo)}
                     </h1>
 
                     <p>
-                        ${mensagem}
+                        ${escaparHtml(mensagem)}
                     </p>
 
                 </div>
@@ -2520,6 +3034,642 @@ function mostrarErroPaginaPublica(
     document.title =
         "Agendamento Online";
 }
+
+
+
+// =========================================================
+// MEU AGENDAMENTO
+// =========================================================
+
+const botaoMeuAgendamento =
+    document.querySelector("#botao-meu-agendamento");
+
+const modalMeuAgendamento =
+    document.querySelector("#modal-meu-agendamento");
+
+const fecharMeuAgendamento =
+    document.querySelector("#fechar-meu-agendamento");
+
+const conteudoMeuAgendamento =
+    document.querySelector("#conteudo-meu-agendamento");
+
+const mensagemMeuAgendamento =
+    document.querySelector("#mensagem-meu-agendamento");
+
+let agendamentoClienteAtual = null;
+
+
+function chaveTokenAgendamentoCliente() {
+
+    const identificador =
+        barbeariaPublica?.id ||
+        barbeariaPublica?.slug ||
+        "barbearia";
+
+    return `token_agendamento_cliente:${identificador}`;
+}
+
+
+function salvarTokenAgendamentoCliente(token) {
+
+    if (!token) {
+        return;
+    }
+
+    localStorage.setItem(
+        chaveTokenAgendamentoCliente(),
+        String(token)
+    );
+
+    // Remove a chave antiga depois de migrar para a chave por barbearia.
+    localStorage.removeItem(
+        "token_agendamento_cliente"
+    );
+}
+
+
+function obterTokenAgendamentoCliente() {
+
+    const chaveAtual =
+        chaveTokenAgendamentoCliente();
+
+    const tokenAtual =
+        localStorage.getItem(chaveAtual);
+
+    if (tokenAtual) {
+        return tokenAtual;
+    }
+
+    // Compatibilidade com agendamentos criados antes da migração.
+    const tokenLegado =
+        localStorage.getItem(
+            "token_agendamento_cliente"
+        );
+
+    if (tokenLegado) {
+        localStorage.setItem(
+            chaveAtual,
+            tokenLegado
+        );
+
+        localStorage.removeItem(
+            "token_agendamento_cliente"
+        );
+
+        return tokenLegado;
+    }
+
+    return null;
+}
+
+
+function removerTokenAgendamentoCliente() {
+    localStorage.removeItem(
+        chaveTokenAgendamentoCliente()
+    );
+}
+
+
+function formatarDataHoraAgendamento(valor) {
+
+    if (!valor) {
+        return "—";
+    }
+
+    const timezone =
+        agendamentoClienteAtual?.barbearia?.timezone ||
+        barbeariaPublica?.timezone ||
+        "America/Sao_Paulo";
+
+    return new Intl.DateTimeFormat(
+        "pt-BR",
+        {
+            timeZone: timezone,
+            dateStyle: "full",
+            timeStyle: "short"
+        }
+    ).format(new Date(valor));
+}
+
+
+function formatarMoedaAgendamento(valor) {
+    return new Intl.NumberFormat(
+        "pt-BR",
+        {
+            style: "currency",
+            currency: "BRL"
+        }
+    ).format(Number(valor || 0));
+}
+
+
+function mensagemSeguraRpc(erro, fallback) {
+
+    const texto = String(
+        erro?.message || ""
+    );
+
+    // Nunca expõe ao cliente o estado interno da assinatura,
+    // cobrança ou mensagens técnicas do banco.
+    if (texto.includes("ASSINATURA_INATIVA")) {
+        return "Agendamentos temporariamente indisponíveis.";
+    }
+
+    const mensagensPermitidas = [
+        "Agendamento não encontrado",
+        "Este agendamento já foi cancelado",
+        "Não é possível cancelar um agendamento concluído",
+        "Não é possível cancelar um agendamento que já começou ou passou",
+        "Não é possível reagendar um agendamento cancelado",
+        "Não é possível reagendar um agendamento concluído",
+        "Não é possível reagendar um agendamento que já começou ou passou",
+        "Não é possível reagendar para o passado",
+        "O profissional não atende nesta data",
+        "O profissional não trabalha nesta data",
+        "O horário escolhido está fora do horário especial desta data",
+        "O horário escolhido está fora do expediente do profissional",
+        "Este horário acabou de ser ocupado. Escolha outro horário.",
+        "Este horário não está mais disponível"
+    ];
+
+    const encontrada =
+        mensagensPermitidas.find(
+            function (mensagem) {
+                return texto.includes(mensagem);
+            }
+        );
+
+    return encontrada || fallback;
+}
+
+
+function abrirModalMeuAgendamento() {
+
+    if (!modalMeuAgendamento) {
+        return;
+    }
+
+    modalMeuAgendamento.hidden = false;
+    document.body.classList.add("modal-aberto");
+}
+
+
+function fecharModalMeuAgendamento() {
+
+    if (!modalMeuAgendamento) {
+        return;
+    }
+
+    modalMeuAgendamento.hidden = true;
+    document.body.classList.remove("modal-aberto");
+}
+
+
+function renderizarSemAgendamentoSalvo() {
+
+    agendamentoClienteAtual = null;
+
+    mensagemMeuAgendamento.textContent =
+        "Não encontramos um agendamento salvo neste navegador.";
+
+    conteudoMeuAgendamento.innerHTML = `
+        <div class="meu-agendamento-aviso">
+            O acesso ao seu agendamento fica salvo no navegador
+            em que a reserva foi realizada.
+        </div>
+        <div class="meu-agendamento-acoes">
+            <button
+                type="button"
+                class="meu-agendamento-voltar"
+                data-fechar-meu-agendamento
+            >
+                Voltar ao agendamento
+            </button>
+        </div>
+    `;
+}
+
+
+function renderizarAgendamentoCliente(agendamento) {
+
+    agendamentoClienteAtual = agendamento;
+
+    const servicos =
+        Array.isArray(agendamento.servicos)
+            ? agendamento.servicos
+            : [];
+
+    const nomesServicos =
+        servicos
+            .map(function (servico) {
+                return servico.nome;
+            })
+            .filter(Boolean)
+            .join(", ") || "—";
+
+    const status =
+        String(agendamento.status || "");
+
+    const podeGerenciar =
+        !["cancelado", "concluido"].includes(status) &&
+        new Date(agendamento.inicio).getTime() > Date.now();
+
+    mensagemMeuAgendamento.textContent =
+        podeGerenciar
+            ? "Aqui você pode consultar, reagendar ou cancelar seu horário."
+            : "Confira os dados do seu agendamento.";
+
+    conteudoMeuAgendamento.innerHTML = `
+        <div class="meu-agendamento-resumo">
+            <div class="meu-agendamento-item">
+                <small>Barbearia</small>
+                <strong>${escaparHtml(agendamento.barbearia?.nome || "—")}</strong>
+            </div>
+            <div class="meu-agendamento-item">
+                <small>Profissional</small>
+                <strong>${escaparHtml(agendamento.profissional?.nome || "—")}</strong>
+            </div>
+            <div class="meu-agendamento-item">
+                <small>Data e horário</small>
+                <strong>${escaparHtml(formatarDataHoraAgendamento(agendamento.inicio))}</strong>
+            </div>
+            <div class="meu-agendamento-item">
+                <small>Serviço(s)</small>
+                <strong>${escaparHtml(nomesServicos)}</strong>
+            </div>
+            <div class="meu-agendamento-item">
+                <small>Valor</small>
+                <strong>${escaparHtml(formatarMoedaAgendamento(agendamento.valor_total))}</strong>
+            </div>
+            <div class="meu-agendamento-item">
+                <small>Status</small>
+                <strong>${escaparHtml(status || "—")}</strong>
+            </div>
+        </div>
+
+        ${podeGerenciar ? `
+            <div class="meu-agendamento-acoes">
+                <button
+                    id="acao-reagendar-cliente"
+                    type="button"
+                    class="meu-agendamento-reagendar"
+                >
+                    Reagendar
+                </button>
+
+                <button
+                    id="acao-cancelar-cliente"
+                    type="button"
+                    class="meu-agendamento-cancelar"
+                >
+                    Cancelar agendamento
+                </button>
+            </div>
+        ` : `
+            <div class="meu-agendamento-aviso">
+                Este agendamento não pode mais ser alterado pelo cliente.
+            </div>
+        `}
+    `;
+
+    const botaoReagendar =
+        document.querySelector(
+            "#acao-reagendar-cliente"
+        );
+
+    const botaoCancelar =
+        document.querySelector(
+            "#acao-cancelar-cliente"
+        );
+
+    if (botaoReagendar) {
+        botaoReagendar.addEventListener(
+            "click",
+            renderizarFormularioReagendamento
+        );
+    }
+
+    if (botaoCancelar) {
+        botaoCancelar.addEventListener(
+            "click",
+            cancelarAgendamentoCliente
+        );
+    }
+}
+
+
+async function carregarMeuAgendamento() {
+
+    abrirModalMeuAgendamento();
+
+    mensagemMeuAgendamento.textContent =
+        "Buscando seu agendamento...";
+
+    conteudoMeuAgendamento.innerHTML = `
+        <div class="estado-carregando">
+            <div class="loader"></div>
+            <p>Carregando...</p>
+        </div>
+    `;
+
+    const token =
+        obterTokenAgendamentoCliente();
+
+    if (!token) {
+        renderizarSemAgendamentoSalvo();
+        return;
+    }
+
+    const { data, error } =
+        await supabaseV2.rpc(
+            "obter_agendamento_cliente_publico",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId(),
+                p_token_cliente:
+                    token
+            }
+        );
+
+    if (error) {
+        console.error(
+            "Erro ao consultar meu agendamento:",
+            error
+        );
+
+        mensagemMeuAgendamento.textContent =
+            "Não foi possível consultar seu agendamento.";
+
+        conteudoMeuAgendamento.innerHTML = `
+            <div class="meu-agendamento-aviso">
+                Tente novamente em alguns instantes.
+            </div>
+        `;
+        return;
+    }
+
+    if (!data) {
+        removerTokenAgendamentoCliente();
+        renderizarSemAgendamentoSalvo();
+        return;
+    }
+
+    renderizarAgendamentoCliente(data);
+}
+
+
+async function cancelarAgendamentoCliente() {
+
+    if (!agendamentoClienteAtual) {
+        return;
+    }
+
+    const confirmou = window.confirm(
+        "Deseja realmente cancelar este agendamento?"
+    );
+
+    if (!confirmou) {
+        return;
+    }
+
+    const token =
+        obterTokenAgendamentoCliente();
+
+    if (!token) {
+        renderizarSemAgendamentoSalvo();
+        return;
+    }
+
+    mensagemMeuAgendamento.textContent =
+        "Cancelando seu agendamento...";
+
+    const { error } =
+        await supabaseV2.rpc(
+            "cancelar_agendamento_cliente_publico",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId(),
+                p_token_cliente:
+                    token
+            }
+        );
+
+    if (error) {
+        console.error(
+            "Erro ao cancelar agendamento:",
+            error
+        );
+
+        mensagemMeuAgendamento.textContent =
+            mensagemSeguraRpc(
+                error,
+                "Não foi possível cancelar o agendamento."
+            );
+        return;
+    }
+
+    await carregarMeuAgendamento();
+
+    mensagemMeuAgendamento.textContent =
+        "Agendamento cancelado com sucesso.";
+}
+
+
+function fusoReagendamento() {
+    return agendamentoClienteAtual?.barbearia?.timezone || timezoneDaBarbearia();
+}
+
+function dataMinimaReagendamento() {
+    const p = relogioLocal(fusoReagendamento());
+    return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
+}
+
+function renderizarFormularioReagendamento() {
+
+    if (!agendamentoClienteAtual) {
+        return;
+    }
+
+    mensagemMeuAgendamento.textContent =
+        "Escolha a nova data e horário. A disponibilidade será validada antes da alteração.";
+
+    conteudoMeuAgendamento.innerHTML = `
+        <div class="meu-agendamento-item">
+            <small>Horário atual</small>
+            <strong>${escaparHtml(formatarDataHoraAgendamento(agendamentoClienteAtual.inicio))}</strong>
+        </div>
+
+        <label class="meu-agendamento-campo">
+            <span>Nova data e horário da barbearia</span>
+            <input
+                id="novo-horario-agendamento-cliente"
+                type="datetime-local"
+                min="${escaparHtml(dataMinimaReagendamento())}"
+                required
+            >
+        </label>
+
+        <div class="meu-agendamento-aviso">
+            O novo horário precisa estar dentro do expediente do profissional e livre na agenda.
+        </div>
+
+        <div class="meu-agendamento-acoes">
+            <button
+                id="confirmar-reagendamento-cliente"
+                type="button"
+                class="meu-agendamento-reagendar"
+            >
+                Confirmar reagendamento
+            </button>
+
+            <button
+                id="voltar-reagendamento-cliente"
+                type="button"
+                class="meu-agendamento-voltar"
+            >
+                Voltar
+            </button>
+        </div>
+    `;
+
+    document
+        .querySelector(
+            "#confirmar-reagendamento-cliente"
+        )
+        ?.addEventListener(
+            "click",
+            confirmarReagendamentoCliente
+        );
+
+    document
+        .querySelector(
+            "#voltar-reagendamento-cliente"
+        )
+        ?.addEventListener(
+            "click",
+            function () {
+                renderizarAgendamentoCliente(
+                    agendamentoClienteAtual
+                );
+            }
+        );
+}
+
+
+async function confirmarReagendamentoCliente() {
+
+    const input =
+        document.querySelector(
+            "#novo-horario-agendamento-cliente"
+        );
+
+    if (!input?.value) {
+        mensagemMeuAgendamento.textContent =
+            "Escolha a nova data e horário.";
+        return;
+    }
+
+    const novoInicio =
+        converterParaUtcNoFusoDaBarbearia(...input.value.split(/[-T:]/).slice(0, 5).map(Number), fusoReagendamento());
+
+    if (
+        Number.isNaN(novoInicio.getTime()) ||
+        novoInicio.getTime() <= Date.now()
+    ) {
+        mensagemMeuAgendamento.textContent =
+            "Escolha uma data e horário futuros.";
+        return;
+    }
+
+    const token =
+        obterTokenAgendamentoCliente();
+
+    if (!token) {
+        renderizarSemAgendamentoSalvo();
+        return;
+    }
+
+    mensagemMeuAgendamento.textContent =
+        "Verificando disponibilidade...";
+
+    const { error } =
+        await supabaseV2.rpc(
+            "reagendar_agendamento_cliente_publico",
+            {
+                p_barbearia_id:
+                    obterBarbeariaId(),
+                p_token_cliente:
+                    token,
+                p_novo_inicio:
+                    novoInicio.toISOString()
+            }
+        );
+
+    if (error) {
+        console.error(
+            "Erro ao reagendar:",
+            error
+        );
+
+        mensagemMeuAgendamento.textContent =
+            mensagemSeguraRpc(
+                error,
+                "Não foi possível reagendar para esse horário."
+            );
+        return;
+    }
+
+    await carregarMeuAgendamento();
+
+    mensagemMeuAgendamento.textContent =
+        "Agendamento reagendado com sucesso.";
+}
+
+
+if (botaoMeuAgendamento) {
+    botaoMeuAgendamento.addEventListener(
+        "click",
+        carregarMeuAgendamento
+    );
+}
+
+
+if (fecharMeuAgendamento) {
+    fecharMeuAgendamento.addEventListener(
+        "click",
+        fecharModalMeuAgendamento
+    );
+}
+
+
+if (modalMeuAgendamento) {
+    modalMeuAgendamento.addEventListener(
+        "click",
+        function (evento) {
+            if (
+                evento.target.matches(
+                    "[data-fechar-meu-agendamento]"
+                )
+            ) {
+                fecharModalMeuAgendamento();
+            }
+        }
+    );
+}
+
+
+document.addEventListener(
+    "keydown",
+    function (evento) {
+        if (
+            evento.key === "Escape" &&
+            modalMeuAgendamento &&
+            !modalMeuAgendamento.hidden
+        ) {
+            fecharModalMeuAgendamento();
+        }
+    }
+);
 
 
 async function iniciarAgendamentoPublico() {
@@ -2577,3 +3727,20 @@ async function iniciarAgendamentoPublico() {
 
 
 iniciarAgendamentoPublico();
+// Levar apenas a identificação pública do estabelecimento às páginas legais.
+function atualizarLinksLegais() {
+    const params = new URLSearchParams(location.search);
+    const slug = params.get("barbearia") || params.get("slug");
+    if (!slug) return;
+    document.querySelectorAll('a[href="politica-privacidade.html"], a[href="termos-de-uso.html"]')
+        .forEach(link => {
+            const url = new URL(link.href);
+            url.searchParams.set("barbearia", slug);
+            link.href = url.href;
+        });
+}
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", atualizarLinksLegais);
+} else {
+    atualizarLinksLegais();
+}

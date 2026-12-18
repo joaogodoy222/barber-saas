@@ -1,5 +1,6 @@
 (function () {
     "use strict";
+
     function obterBarbeariaId() {
 
         const barbeariaId =
@@ -8,7 +9,7 @@
         if (!barbeariaId) {
 
             throw new Error(
-                "Barbearia não identificada no contexto SaaS."
+                "Barbearia n\u00e3o identificada no contexto SaaS."
             );
 
         }
@@ -17,33 +18,37 @@
     }
 
 
+    // =========================================================
+    // SEGURANÇA DE SAÍDA HTML
+    // =========================================================
+    function escaparHtml(valor) {
+        return String(valor ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+
     function obterInicioFimHoje() {
 
-        const agora = new Date();
+        const hojeBarbearia =
+            window.fusoHorarioSaaS
+                .formatarInputsDataHora(
+                    new Date()
+                )
+                .data;
 
-        const inicio = new Date(
-            agora.getFullYear(),
-            agora.getMonth(),
-            agora.getDate(),
-            0,
-            0,
-            0,
-            0
-        );
-
-        const fim = new Date(
-            agora.getFullYear(),
-            agora.getMonth(),
-            agora.getDate() + 1,
-            0,
-            0,
-            0,
-            0
-        );
+        const limites =
+            window.fusoHorarioSaaS
+                .limitesDoDiaEmUtc(
+                    hojeBarbearia
+                );
 
         return {
-            inicio: inicio.toISOString(),
-            fim: fim.toISOString()
+            inicio: limites.inicio.toISOString(),
+            fim: limites.fimExclusivo.toISOString()
         };
     }
 
@@ -66,13 +71,10 @@
             return "--:--";
         }
 
-        return new Date(data).toLocaleTimeString(
-            "pt-BR",
-            {
-                hour: "2-digit",
-                minute: "2-digit"
-            }
-        );
+        return window.fusoHorarioSaaS
+            .formatarHoraFuso(
+                data
+            );
     }
 
 
@@ -383,9 +385,11 @@
 
         (horarios || []).forEach(
             function (horario) {
+
                 horariosPorProfissional[
                     horario.profissional_id
                 ] = horario;
+
             }
         );
 
@@ -404,6 +408,7 @@
             }
         );
     }
+
 
     function preencherIndicadores(
         agendamentos,
@@ -549,12 +554,12 @@
                                 <div class="dashboard-atendimento-info">
 
                                     <strong>
-                                        ${nome}
+                                        ${escaparHtml(nome)}
                                     </strong>
 
                                     <span>
-                                        ${nomeProfissional} •
-                                        ${agendamento.status}
+                                        ${nomeProfissional} \u2022
+                                        ${escaparHtml(agendamento.status)}
                                     </span>
 
                                 </div>
@@ -571,68 +576,782 @@
                 )
                 .join("");
     }
-
-
-    function preencherExpediente(
+        function preencherExpedienteHoje(
         profissionais
     ) {
 
-        if (!profissionais?.length) {
-
-            definirTexto(
-                "#dashboard-expediente-hoje",
-                "Nenhum profissional ativo"
+        const container =
+            document.querySelector(
+                "#dashboard-expediente-hoje"
             );
+
+        if (!container) {
+            return;
+        }
+
+
+        if (!profissionais.length) {
+
+            container.innerHTML = `
+                <div class="dashboard-vazio">
+                    Nenhum profissional ativo cadastrado.
+                </div>
+            `;
 
             return;
         }
 
 
-        const trabalhando =
-            profissionais.filter(
-                profissional =>
-                    profissional.horario &&
-                    profissional.horario.ativo
-            );
+        container.innerHTML =
+            profissionais
+                .map(
+                    function (profissional) {
+
+                        const horario =
+                            profissional.horario;
+
+                        let textoHorario =
+                            "Sem expediente hoje";
 
 
-        if (!trabalhando.length) {
+                        if (
+                            horario?.hora_inicio &&
+                            horario?.hora_fim
+                        ) {
 
-            definirTexto(
-                "#dashboard-expediente-hoje",
-                "Equipe fechada hoje"
-            );
+                            textoHorario =
+                                `${String(
+                                    horario.hora_inicio
+                                ).slice(0, 5)}
+                                às
+                                ${String(
+                                    horario.hora_fim
+                                ).slice(0, 5)}`;
+                        }
 
-            return;
+
+                        return `
+                            <div class="dashboard-expediente-item">
+
+                                <strong>
+                                    ${escaparHtml(profissional.nome)}
+                                </strong>
+
+                                <span>
+                                    ${textoHorario}
+                                </span>
+
+                            </div>
+                        `;
+                    }
+                )
+                .join("");
+    }
+
+
+    function formatarDataCompleta(data) {
+
+        if (!data) {
+            return "";
         }
 
 
-        if (profissionais.length === 1) {
-
-            const horario =
-                trabalhando[0]?.horario;
-
-            const texto =
-                horario
-                    ? `${horario.hora_inicio.slice(0, 5)} às ` +
-                      `${horario.hora_fim.slice(0, 5)}`
-                    : "Fechado hoje";
-
-            definirTexto(
-                "#dashboard-expediente-hoje",
-                texto
+        return window.fusoHorarioSaaS
+            .formatarDataFuso(
+                data
             );
+    }
 
-            return;
+
+    function calcularDiasRestantes(
+        dataFim
+    ) {
+
+        if (!dataFim) {
+            return 0;
         }
 
 
-        definirTexto(
-            "#dashboard-expediente-hoje",
-            `${trabalhando.length} de ` +
-            `${profissionais.length} profissionais trabalhando`
+        const agora =
+            new Date();
+
+        const fim =
+            new Date(dataFim);
+
+
+        const diferenca =
+            fim.getTime() -
+            agora.getTime();
+
+
+        if (diferenca <= 0) {
+            return 0;
+        }
+
+
+        return Math.max(
+            1,
+            Math.ceil(
+                diferenca /
+                (
+                    1000 *
+                    60 *
+                    60 *
+                    24
+                )
+            )
         );
     }
+
+
+    function obterEstadoTeste(
+        permissoes
+    ) {
+
+        const teste =
+            permissoes?.teste ||
+            {};
+
+
+        const emTeste =
+            teste.em_teste === true ||
+            teste.ativo === true ||
+            permissoes?.em_teste === true;
+
+
+        const inicio =
+            teste.teste_inicia_em ||
+            teste.inicia_em ||
+            permissoes?.teste_inicia_em ||
+            null;
+
+
+        const fim =
+            teste.teste_termina_em ||
+            teste.termina_em ||
+            permissoes?.teste_termina_em ||
+            null;
+
+
+        const expirado = teste.expirado === true ||
+            (emTeste && permissoes?.acesso_bloqueado === true);
+
+        return {
+            emTeste,
+            inicio,
+            fim,
+            expirado,
+            ativo:
+                emTeste &&
+                !expirado
+        };
+    }
+
+
+    function obterLimitesTeste(
+        permissoes
+    ) {
+
+        return {
+            profissionais:
+                Number(
+                    permissoes
+                        ?.limites
+                        ?.profissionais ??
+                    3
+                ),
+
+            servicos:
+                Number(
+                    permissoes
+                        ?.limites
+                        ?.servicos ??
+                    15
+                ),
+
+            whatsapp:
+                Number(
+                    permissoes
+                        ?.limites
+                        ?.whatsapp ??
+                    100
+                )
+        };
+    }
+
+
+    async function obterPermissoesVisaoGeral() {
+
+        try {
+
+            if (
+                window.permissoesSaaS
+                    ?.carregar
+            ) {
+
+                const estado =
+                    await window
+                        .permissoesSaaS
+                        .carregar();
+
+                if (estado) {
+                    return estado;
+                }
+            }
+
+
+            const barbeariaId =
+                obterBarbeariaId();
+
+
+            const {
+                data,
+                error
+            } =
+                await supabaseV2.rpc(
+                    "obter_permissoes_saas",
+                    {
+                        p_barbearia_id:
+                            barbeariaId
+                    }
+                );
+
+
+            if (error) {
+                throw error;
+            }
+
+
+            return data || null;
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao carregar permissões na Visão Geral:",
+                erro
+            );
+
+            return null;
+        }
+    }
+
+
+    async function obterUsoPlanoVisaoGeral() {
+
+        try {
+
+            const {
+                data,
+                error
+            } =
+                await supabaseV2.rpc(
+                    "obter_uso_plano",
+                    {
+                        p_barbearia_id:
+                            obterBarbeariaId()
+                    }
+                );
+
+
+            if (error) {
+                throw error;
+            }
+
+
+            return data || null;
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao carregar uso do plano:",
+                erro
+            );
+
+            return null;
+        }
+    }
+
+
+    function garantirCardPlano() {
+
+        let card =
+            document.querySelector(
+                "#dashboard-card-plano"
+            );
+
+
+        if (card) {
+            return card;
+        }
+
+
+        /*
+         * Compatibilidade com a estrutura
+         * antiga da Visão Geral.
+         */
+
+        const candidatos = [
+            ".dashboard-plano-card",
+            ".card-plano-dashboard",
+            "[data-dashboard-plano]",
+            ".visao-geral-plano"
+        ];
+
+
+        for (
+            const seletor
+            of candidatos
+        ) {
+
+            card =
+                document.querySelector(
+                    seletor
+                );
+
+
+            if (card) {
+
+                card.id =
+                    "dashboard-card-plano";
+
+                return card;
+            }
+        }
+
+
+        return null;
+    }
+
+
+    function textoLimiteUso(
+        usados,
+        limite
+    ) {
+
+        const quantidade =
+            Number(
+                usados || 0
+            );
+
+
+        if (
+            limite === null ||
+            limite === undefined
+        ) {
+
+            return `${quantidade} cadastrados`;
+        }
+
+
+        return `${quantidade} de ${limite}`;
+    }
+
+
+    function renderizarCardPlano(
+        permissoes,
+        usoPlano
+    ) {
+
+        const card =
+            garantirCardPlano();
+
+
+        if (!card) {
+            return;
+        }
+
+
+        const teste =
+            obterEstadoTeste(
+                permissoes
+            );
+
+
+        /*
+         * =================================================
+         * TESTE GRÁTIS
+         * =================================================
+         *
+         * O plano_id interno pode apontar para Essencial,
+         * mas isso NÃO significa que o cliente assinou
+         * o Essencial.
+         *
+         * Enquanto em_teste estiver ativo, a interface
+         * apresenta exclusivamente "Teste Grátis".
+         */
+
+
+        if (teste.ativo) {
+
+            const limites =
+                obterLimitesTeste(
+                    permissoes
+                );
+
+
+            const diasRestantes =
+                calcularDiasRestantes(
+                    teste.fim
+                );
+
+
+            const profissionaisUsados =
+                Number(
+                    usoPlano
+                        ?.profissionais
+                        ?.usados ??
+                    usoPlano
+                        ?.profissionais
+                        ?.quantidade ??
+                    0
+                );
+
+
+            const servicosUsados =
+                Number(
+                    usoPlano
+                        ?.servicos
+                        ?.usados ??
+                    usoPlano
+                        ?.servicos
+                        ?.quantidade ??
+                    0
+                );
+
+
+            card.innerHTML = `
+                <div class="dashboard-plano-conteudo">
+
+                    <span class="card-admin-etiqueta">
+                        SEU PLANO
+                    </span>
+
+
+                    <h2>
+                        Teste Grátis — 7 dias
+                    </h2>
+
+
+                    <p class="dashboard-plano-status">
+                        ${diasRestantes}
+                        ${
+                            diasRestantes === 1
+                                ? "dia restante"
+                                : "dias restantes"
+                        }
+                        ${
+                            teste.fim
+                                ? ` • termina em ${formatarDataCompleta(
+                                    teste.fim
+                                )}`
+                                : ""
+                        }
+                    </p>
+
+
+                    <div class="dashboard-plano-limites">
+
+                        <div>
+                            <strong>
+                                Profissionais
+                            </strong>
+
+                            <span>
+                                ${textoLimiteUso(
+                                    profissionaisUsados,
+                                    limites.profissionais
+                                )}
+                            </span>
+                        </div>
+
+
+                        <div>
+                            <strong>
+                                Serviços
+                            </strong>
+
+                            <span>
+                                ${textoLimiteUso(
+                                    servicosUsados,
+                                    limites.servicos
+                                )}
+                            </span>
+                        </div>
+
+
+                        <div>
+                            <strong>
+                                WhatsApp manual</strong><span>Sem consumo de franquia</span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="dashboard-plano-recursos">
+
+                        <span>
+                            Relatórios avançados:
+                            <strong>
+                                não incluídos
+                            </strong>
+                        </span>
+
+
+                        <span>
+                            Recursos premium:
+                            <strong>
+                                não incluídos
+                            </strong>
+                        </span>
+
+                    </div>
+
+                </div>
+            `;
+
+
+            return;
+        }
+
+
+        /*
+         * =================================================
+         * TESTE EXPIRADO
+         * =================================================
+         */
+
+
+        if (
+            teste.emTeste &&
+            teste.expirado
+        ) {
+
+            card.innerHTML = `
+                <div class="dashboard-plano-conteudo">
+
+                    <span class="card-admin-etiqueta">
+                        SEU PLANO
+                    </span>
+
+
+                    <h2>
+                        Teste grátis encerrado
+                    </h2>
+
+
+                    <p class="dashboard-plano-status">
+                        Seu período de teste terminou.
+                        Escolha um plano para continuar
+                        utilizando o EasyGend.
+                    </p>
+
+
+                    <button
+                        type="button"
+                        class="botao-primario"
+                        data-dashboard-ver-planos
+                    >
+                        Escolher meu plano
+                    </button>
+
+                </div>
+            `;
+
+
+            card
+                .querySelector(
+                    "[data-dashboard-ver-planos]"
+                )
+                ?.addEventListener(
+                    "click",
+                    function () {
+
+                        window
+                            .permissoesSaaS
+                            ?.abrirPlanos?.();
+                    }
+                );
+
+
+            return;
+        }
+                /*
+         * =================================================
+         * PLANO PAGO
+         * =================================================
+         */
+
+        const plano =
+            usoPlano?.plano ||
+            {};
+
+
+        const profissionais =
+            usoPlano?.profissionais ||
+            {};
+
+
+        const servicos =
+            usoPlano?.servicos ||
+            {};
+
+
+        const recursos =
+            permissoes?.recursos ||
+            usoPlano?.recursos ||
+            {};
+
+
+        const nomePlano =
+            plano.nome ||
+            permissoes?.plano?.nome ||
+            "Plano";
+
+
+        const precoPlano =
+            Number(
+                plano.preco_mensal ??
+                permissoes?.plano?.preco_mensal ??
+                0
+            );
+
+
+        card.innerHTML = `
+            <div class="dashboard-plano-conteudo">
+
+                <span class="card-admin-etiqueta">
+                    SEU PLANO
+                </span>
+
+
+                <h2>
+                    ${escaparHtml(nomePlano)}
+                </h2>
+
+
+                <p class="dashboard-plano-status">
+                    ${formatarDinheiro(
+                        precoPlano
+                    )} / mês
+                    · assinatura ${escaparHtml(
+                        plano.status ||
+                        "ativa"
+                    )}
+                </p>
+
+
+                <div class="dashboard-plano-limites">
+
+                    <div>
+                        <strong>
+                            Profissionais
+                        </strong>
+
+                        <span>
+                            ${textoLimiteUso(
+                                profissionais.usados,
+                                profissionais.limite
+                            )}
+                        </span>
+                    </div>
+
+
+                    <div>
+                        <strong>
+                            Serviços
+                        </strong>
+
+                        <span>
+                            ${textoLimiteUso(
+                                servicos.usados,
+                                servicos.limite
+                            )}
+                        </span>
+                    </div>
+
+
+                    <div>
+                        <strong>
+                            WhatsApp manual</strong><span>Sem consumo de franquia</span>
+                    </div>
+
+                </div>
+
+
+                <div class="dashboard-plano-recursos">
+
+                    <span>
+                        Relatórios avançados:
+                        <strong>
+                            ${
+                                recursos
+                                    .relatorios_avancados ===
+                                true
+                                    ? "incluídos"
+                                    : "não incluídos"
+                            }
+                        </strong>
+                    </span>
+
+
+                    <span>
+                        Recursos premium:
+                        <strong>
+                            ${
+                                recursos.premium ===
+                                true
+                                    ? "incluídos"
+                                    : "não incluídos"
+                            }
+                        </strong>
+                    </span>
+
+                </div>
+
+            </div>
+        `;
+    }
+
+
+    async function carregarCardPlano() {
+
+        try {
+
+            const [
+                permissoes,
+                usoPlano
+            ] =
+                await Promise.all([
+                    obterPermissoesVisaoGeral(),
+                    obterUsoPlanoVisaoGeral(),
+                    
+                ]);
+
+
+            /*
+             * O estado centralizado das permissões
+             * é quem decide se estamos em trial.
+             *
+             * Não usamos mais o plano-base
+             * para decidir o nome mostrado.
+             */
+
+            renderizarCardPlano(
+                permissoes,
+                usoPlano
+            );
+
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao carregar card do plano:",
+                erro
+            );
+
+        }
+    }
+
 
     async function carregarVisaoGeral() {
 
@@ -660,6 +1379,7 @@
                     buscarClientesDosAgendamentos(
                         agendamentos
                     ),
+
                     buscarProfissionaisDosAgendamentos(
                         agendamentos
                     )
@@ -680,9 +1400,18 @@
             );
 
 
-            preencherExpediente(
+            preencherExpedienteHoje(
                 expediente
             );
+
+
+            /*
+             * O plano é carregado separadamente
+             * para que um erro no card não
+             * impeça o restante da Visão Geral.
+             */
+
+            await carregarCardPlano();
 
 
         } catch (erro) {
@@ -698,9 +1427,7 @@
 
     document.addEventListener(
         "admin:pagina-aberta",
-        async function (
-            event
-        ) {
+        async function (event) {
 
             if (
                 event.detail?.pagina !==
@@ -724,9 +1451,12 @@
                     "#pagina-visao-geral"
                 );
 
+
             if (
                 pagina &&
-                pagina.classList.contains("ativa")
+                pagina.classList.contains(
+                    "ativa"
+                )
             ) {
 
                 await carregarVisaoGeral();
@@ -746,9 +1476,12 @@
                     "#pagina-visao-geral"
                 );
 
+
             if (
                 pagina &&
-                pagina.classList.contains("ativa")
+                pagina.classList.contains(
+                    "ativa"
+                )
             ) {
 
                 await carregarVisaoGeral();
@@ -759,1013 +1492,127 @@
     );
 
 
+    document.addEventListener(
+        "admin:servicos-atualizados",
+        async function () {
+
+            const pagina =
+                document.querySelector(
+                    "#pagina-visao-geral"
+                );
+
+
+            if (
+                pagina &&
+                pagina.classList.contains(
+                    "ativa"
+                )
+            ) {
+
+                await carregarVisaoGeral();
+
+            }
+
+        }
+    );
+
+
+    /*
+     * Se o usuário fizer upgrade,
+     * pagamento ou as permissões forem
+     * atualizadas, o card também muda
+     * sem depender de recarregar a página.
+     */
+
+    window.addEventListener(
+        "permissoes:atualizadas",
+        async function () {
+
+            const pagina =
+                document.querySelector(
+                    "#pagina-visao-geral"
+                );
+
+
+            if (
+                pagina &&
+                pagina.classList.contains(
+                    "ativa"
+                )
+            ) {
+
+                await carregarCardPlano();
+
+            }
+
+        }
+    );
+
+
     window.adminVisaoGeral = {
-        carregar: carregarVisaoGeral
+        carregar:
+            carregarVisaoGeral
     };
 
+
 })();
+/*
+ * =========================================================
+ * CONFIGURAÇÃO INICIAL DA BARBEARIA
+ * =========================================================
+ *
+ * Mantém o acompanhamento da configuração inicial:
+ * - serviço
+ * - profissional
+ * - expediente
+ *
+ * Este bloco é independente do card do plano.
+ */
 
-
-// =========================================================
-// STATUS DE CONFIGURAÇÃO DA BARBEARIA / ONBOARDING
-// =========================================================
 
 (function () {
-    "use strict";
 
-    let cardStatusConfiguracao = null;
-    let carregandoStatus = false;
+    "use strict";
 
 
     function obterBarbeariaIdConfiguracao() {
 
-        return (
-            window.adminApp?.obterBarbeariaId?.() ||
-            window.contextoSaaS?.obterBarbeariaId?.() ||
-            null
-        );
+        return window
+            .contextoSaaS
+            ?.obterBarbeariaId?.() ||
+            null;
     }
 
 
-    function escaparHtmlConfiguracao(valor) {
-
-        return String(valor ?? "")
-            .replaceAll("&", "&amp;")
-            .replaceAll("<", "&lt;")
-            .replaceAll(">", "&gt;")
-            .replaceAll('"', "&quot;")
-            .replaceAll("'", "&#039;");
-    }
-
-
-    function garantirCardStatusConfiguracao() {
-
-        if (cardStatusConfiguracao) {
-            return cardStatusConfiguracao;
-        }
-
-
-        const pagina =
-            document.querySelector(
-                "#pagina-visao-geral"
-            );
-
-        if (!pagina) {
-            return null;
-        }
-
-
-        const card =
-            document.createElement("section");
-
-        card.id =
-            "card-status-configuracao";
-
-        card.className =
-            "card-admin";
-
-        card.style.marginBottom =
-            "24px";
-
-
-        const primeiroBloco =
-            pagina.querySelector(
-                ".dashboard-grid"
-            );
-
-
-        if (primeiroBloco) {
-
-            primeiroBloco.insertAdjacentElement(
-                "beforebegin",
-                card
-            );
-
-        } else {
-
-            pagina.prepend(card);
-        }
-
-
-        cardStatusConfiguracao = card;
-
-        return card;
-    }
-
-
-    function renderizarCarregandoConfiguracao() {
-
-        const card =
-            garantirCardStatusConfiguracao();
-
-        if (!card) {
-            return;
-        }
-
-
-        card.innerHTML = `
-            <div class="card-admin-cabecalho">
-                <div>
-                    <span class="card-admin-etiqueta">
-                        CONFIGURAÇÃO INICIAL
-                    </span>
-
-                    <h2>
-                        Verificando sua barbearia...
-                    </h2>
-                </div>
-            </div>
-
-            <p class="texto-secundario-admin">
-                Estamos conferindo serviços, profissionais e expediente.
-            </p>
-        `;
-    }
-
-
-    function renderizarStatusConfiguracao(status) {
-
-        const card =
-            garantirCardStatusConfiguracao();
-
-        if (!card) {
-            return;
-        }
-
-
-        const etapas = [
-            {
-                concluida:
-                    status.temServico,
-                texto:
-                    "Cadastrar pelo menos um serviço ativo",
-                pagina:
-                    "servicos"
-            },
-            {
-                concluida:
-                    status.temVinculo,
-                texto:
-                    "Vincular um serviço ativo a um profissional ativo",
-                pagina:
-                    "profissionais"
-            },
-            {
-                concluida:
-                    status.temExpediente,
-                texto:
-                    "Configurar pelo menos um dia de expediente",
-                pagina:
-                    "expediente"
-            }
-        ];
-
-
-        const totalConcluido =
-            etapas.filter(
-                function (etapa) {
-                    return etapa.concluida;
-                }
-            ).length;
-
-
-        const pronta =
-            totalConcluido ===
-            etapas.length;
-
-
-        const itens =
-            etapas.map(
-                function (etapa) {
-
-                    const simbolo =
-                        etapa.concluida
-                            ? "✓"
-                            : "○";
-
-                    const acao =
-                        etapa.concluida
-                            ? ""
-                            : `
-                                <button
-                                    type="button"
-                                    class="botao-secundario-admin"
-                                    data-configuracao-pagina="${escaparHtmlConfiguracao(
-                                        etapa.pagina
-                                    )}"
-                                    style="margin-left: auto;"
-                                >
-                                    Configurar
-                                </button>
-                            `;
-
-
-                    return `
-                        <div
-                            style="
-                                display: flex;
-                                gap: 12px;
-                                align-items: center;
-                                padding: 12px 0;
-                                border-bottom: 1px solid rgba(127, 127, 127, 0.15);
-                            "
-                        >
-                            <strong
-                                style="
-                                    min-width: 24px;
-                                    font-size: 18px;
-                                "
-                            >
-                                ${simbolo}
-                            </strong>
-
-                            <span>
-                                ${escaparHtmlConfiguracao(
-                                    etapa.texto
-                                )}
-                            </span>
-
-                            ${acao}
-                        </div>
-                    `;
-                }
-            ).join("");
-
-
-        if (pronta) {
-
-            card.innerHTML = `
-                <div class="card-admin-cabecalho">
-                    <div>
-                        <span class="card-admin-etiqueta">
-                            AGENDAMENTO ONLINE
-                        </span>
-
-                        <h2>
-                            Sua barbearia está pronta para receber agendamentos ✓
-                        </h2>
-
-                        <p class="texto-secundario-admin">
-                            Serviço, profissional e expediente estão configurados.
-                            O link público da sua barbearia já pode ser enviado aos clientes.
-                        </p>
-                    </div>
-                </div>
-            `;
-
-            return;
-        }
-
-
-        card.innerHTML = `
-            <div class="card-admin-cabecalho">
-                <div>
-                    <span class="card-admin-etiqueta">
-                        CONFIGURAÇÃO INICIAL
-                    </span>
-
-                    <h2>
-                        Configuração ${totalConcluido} de ${etapas.length}
-                    </h2>
-
-                    <p class="texto-secundario-admin">
-                        Complete os itens abaixo para começar a receber
-                        agendamentos pelo seu link público.
-                    </p>
-                </div>
-            </div>
-
-            <div style="margin-top: 14px;">
-                ${itens}
-            </div>
-        `;
-
-
-        card.querySelectorAll(
-            "[data-configuracao-pagina]"
-        ).forEach(
-            function (botao) {
-
-                botao.addEventListener(
-                    "click",
-                    function () {
-
-                        const pagina =
-                            botao.dataset
-                                .configuracaoPagina;
-
-                        if (
-                            pagina &&
-                            window.adminApp
-                                ?.abrirPagina
-                        ) {
-                            window.adminApp
-                                .abrirPagina(
-                                    pagina
-                                );
-                        }
-                    }
-                );
-            }
-        );
-    }
-
-
-    async function carregarStatusConfiguracao() {
-
-        if (carregandoStatus) {
-            return;
-        }
-
-
-        const barbeariaId =
-            obterBarbeariaIdConfiguracao();
-
-        if (!barbeariaId) {
-            return;
-        }
-
-
-        carregandoStatus = true;
-
-        renderizarCarregandoConfiguracao();
-
-
-        try {
-
-            const [
-                resultadoServicos,
-                resultadoProfissionais,
-                resultadoVinculos,
-                resultadoExpediente
-            ] =
-                await Promise.all([
-
-                    supabaseV2
-                        .from("servicos_v2")
-                        .select("id")
-                        .eq(
-                            "barbearia_id",
-                            barbeariaId
-                        )
-                        .eq(
-                            "ativo",
-                            true
-                        ),
-
-                    supabaseV2
-                        .from("profissionais")
-                        .select("id")
-                        .eq(
-                            "barbearia_id",
-                            barbeariaId
-                        )
-                        .eq(
-                            "ativo",
-                            true
-                        ),
-
-                    supabaseV2
-                        .from(
-                            "profissional_servicos"
-                        )
-                        .select(`
-                            profissional_id,
-                            servico_id,
-                            ativo,
-                            profissionais!inner(
-                                id,
-                                barbearia_id,
-                                ativo
-                            ),
-                            servicos_v2!inner(
-                                id,
-                                barbearia_id,
-                                ativo
-                            )
-                        `)
-                        .eq(
-                            "ativo",
-                            true
-                        )
-                        .eq(
-                            "profissionais.barbearia_id",
-                            barbeariaId
-                        )
-                        .eq(
-                            "profissionais.ativo",
-                            true
-                        )
-                        .eq(
-                            "servicos_v2.barbearia_id",
-                            barbeariaId
-                        )
-                        .eq(
-                            "servicos_v2.ativo",
-                            true
-                        ),
-
-                    supabaseV2
-                        .from(
-                            "horarios_profissionais"
-                        )
-                        .select(`
-                            profissional_id,
-                            ativo,
-                            profissionais!inner(
-                                id,
-                                barbearia_id,
-                                ativo
-                            )
-                        `)
-                        .eq(
-                            "ativo",
-                            true
-                        )
-                        .eq(
-                            "profissionais.barbearia_id",
-                            barbeariaId
-                        )
-                        .eq(
-                            "profissionais.ativo",
-                            true
-                        )
-                ]);
-
-
-            const resultados = [
-                resultadoServicos,
-                resultadoProfissionais,
-                resultadoVinculos,
-                resultadoExpediente
-            ];
-
-
-            const erro =
-                resultados.find(
-                    function (resultado) {
-                        return resultado.error;
-                    }
-                )?.error;
-
-
-            if (erro) {
-                throw erro;
-            }
-
-
-            const servicos =
-                resultadoServicos.data || [];
-
-            const profissionais =
-                resultadoProfissionais.data || [];
-
-            const vinculos =
-                resultadoVinculos.data || [];
-
-            const expedientes =
-                resultadoExpediente.data || [];
-
-
-            const profissionaisAtivos =
-                new Set(
-                    profissionais.map(
-                        function (item) {
-                            return item.id;
-                        }
-                    )
-                );
-
-
-            const profissionaisComVinculo =
-                new Set(
-                    vinculos.map(
-                        function (item) {
-                            return item.profissional_id;
-                        }
-                    )
-                );
-
-
-            const profissionaisComExpediente =
-                new Set(
-                    expedientes.map(
-                        function (item) {
-                            return item.profissional_id;
-                        }
-                    )
-                );
-
-
-            // A barbearia só é considerada pronta quando existe
-            // ao menos um MESMO profissional ativo que:
-            // 1) tenha serviço ativo vinculado;
-            // 2) tenha expediente ativo.
-            const profissionalOperacional =
-                [...profissionaisAtivos]
-                    .some(
-                        function (id) {
-
-                            return (
-                                profissionaisComVinculo
-                                    .has(id) &&
-                                profissionaisComExpediente
-                                    .has(id)
-                            );
-                        }
-                    );
-
-
-            const status = {
-
-                temServico:
-                    servicos.length > 0,
-
-                temVinculo:
-                    vinculos.length > 0,
-
-                temExpediente:
-                    expedientes.length > 0,
-
-                profissionalOperacional:
-                    profissionalOperacional
-            };
-
-
-            // Mesmo que cada item exista isoladamente, não declaramos
-            // "pronta" se serviço e expediente estiverem em profissionais
-            // diferentes.
-            if (
-                status.temServico &&
-                status.temVinculo &&
-                status.temExpediente &&
-                !status.profissionalOperacional
-            ) {
-
-                status.temExpediente =
-                    false;
-            }
-
-
-            renderizarStatusConfiguracao(
-                status
-            );
-
-
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:status-configuracao",
-                    {
-                        detail: status
-                    }
-                )
-            );
-
-
-        } catch (erro) {
-
-            console.error(
-                "Erro ao verificar configuração da barbearia:",
-                erro
-            );
-
-
-            const card =
-                garantirCardStatusConfiguracao();
-
-
-            if (card) {
-
-                card.innerHTML = `
-                    <div class="card-admin-cabecalho">
-                        <div>
-                            <span class="card-admin-etiqueta">
-                                CONFIGURAÇÃO
-                            </span>
-
-                            <h2>
-                                Não foi possível verificar a configuração
-                            </h2>
-                        </div>
-                    </div>
-
-                    <p class="texto-secundario-admin">
-                        Os demais recursos do painel continuam disponíveis.
-                    </p>
-                `;
-            }
-
-
-        } finally {
-
-            carregandoStatus = false;
-        }
-    }
-
-
-    document.addEventListener(
-        "admin:autenticado",
-        carregarStatusConfiguracao
-    );
-
-
-    document.addEventListener(
-        "admin:servicos-atualizados",
-        carregarStatusConfiguracao
-    );
-
-
-    document.addEventListener(
-        "admin:profissionais-atualizados",
-        carregarStatusConfiguracao
-    );
-
-
-    document.addEventListener(
-        "admin:expediente-atualizado",
-        carregarStatusConfiguracao
-    );
-
-
-    document.addEventListener(
-        "admin:pagina-aberta",
-        function (evento) {
-
-            if (
-                evento.detail?.pagina ===
-                "visao-geral"
-            ) {
-                carregarStatusConfiguracao();
-            }
-        }
-    );
-
-
-    window.adminStatusConfiguracao = {
-
-        carregar:
-            carregarStatusConfiguracao
-    };
-
-})();
-
-
-// =========================================================
-// CARD DO PLANO / CONSUMO DO SAAS
-// =========================================================
-
-(function () {
-    "use strict";
-
-    let cardPlanoSaaS = null;
-    let carregandoPlano = false;
-
-
-    function obterBarbeariaIdPlano() {
-
-        return (
-            window.adminApp?.obterBarbeariaId?.() ||
-            window.contextoSaaS?.obterBarbeariaId?.() ||
-            null
-        );
-    }
-
-
-    function formatarMoedaPlano(valor) {
-
-        return Number(valor || 0)
-            .toLocaleString(
-                "pt-BR",
-                {
-                    style: "currency",
-                    currency: "BRL"
-                }
-            );
-    }
-
-
-    function formatarLimitePlano(valor) {
-
-        return (
-            valor === null ||
-            valor === undefined
-        )
-            ? "Ilimitado"
-            : String(valor);
-    }
-
-
-    function garantirCardPlano() {
-
-        if (
-            cardPlanoSaaS &&
-            document.body.contains(
-                cardPlanoSaaS
-            )
-        ) {
-            return cardPlanoSaaS;
-        }
-
-
-        const pagina =
-            document.querySelector(
-                "#pagina-visao-geral"
-            );
-
-        if (!pagina) {
-            return null;
-        }
-
-
-        const card =
-            document.createElement(
-                "section"
-            );
-
-        card.id =
-            "card-plano-saas";
-
-        card.className =
-            "card-admin";
-
-        card.style.marginBottom =
-            "24px";
-
-
-        const cardConfiguracao =
-            document.querySelector(
-                "#card-status-configuracao"
-            );
-
-
-        if (
-            cardConfiguracao &&
-            cardConfiguracao.parentElement ===
-                pagina
-        ) {
-
-            cardConfiguracao
-                .insertAdjacentElement(
-                    "afterend",
-                    card
-                );
-
-        } else {
-
-            const dashboard =
-                pagina.querySelector(
-                    ".dashboard-grid"
-                );
-
-            if (dashboard) {
-
-                dashboard
-                    .insertAdjacentElement(
-                        "beforebegin",
-                        card
-                    );
-
-            } else {
-
-                pagina.prepend(card);
-            }
-        }
-
-
-        cardPlanoSaaS = card;
-
-        return card;
-    }
-
-
-    function criarLinhaUso(
-        titulo,
-        usados,
-        limite,
-        permitido = true
+    async function verificarServicoConfigurado(
+        barbeariaId
     ) {
-
-        if (!permitido) {
-
-            return `
-                <div
-                    style="
-                        padding: 14px 0;
-                        border-bottom: 1px solid rgba(127,127,127,.15);
-                    "
-                >
-                    <strong>${titulo}</strong>
-                    <div class="texto-secundario-admin">
-                        Não incluído neste plano
-                    </div>
-                </div>
-            `;
-        }
-
-
-        const ilimitado =
-            limite === null ||
-            limite === undefined;
-
-
-        const atingido =
-            !ilimitado &&
-            Number(usados) >=
-                Number(limite);
-
-
-        const proximo =
-            !ilimitado &&
-            Number(limite) > 0 &&
-            Number(usados) /
-                Number(limite) >= 0.8 &&
-            !atingido;
-
-
-        let situacao = "";
-
-        if (atingido) {
-            situacao =
-                " · limite atingido";
-        } else if (proximo) {
-            situacao =
-                " · próximo do limite";
-        }
-
-
-        return `
-            <div
-                style="
-                    padding: 14px 0;
-                    border-bottom: 1px solid rgba(127,127,127,.15);
-                "
-            >
-                <strong>${titulo}</strong>
-
-                <div class="texto-secundario-admin">
-                    ${Number(usados || 0)}
-                    de
-                    ${formatarLimitePlano(limite)}
-                    ${situacao}
-                </div>
-            </div>
-        `;
-    }
-
-
-    function renderizarPlano(uso) {
-
-        const card =
-            garantirCardPlano();
-
-        if (!card) {
-            return;
-        }
-
-
-        const plano =
-            uso?.plano || {};
-
-        const profissionais =
-            uso?.profissionais || {};
-
-        const servicos =
-            uso?.servicos || {};
-
-        const whatsapp =
-            uso?.whatsapp || {};
-
-        const recursos =
-            uso?.recursos || {};
-
-
-        const nomePlano =
-            plano.nome ||
-            "Plano";
-
-        const preco =
-            formatarMoedaPlano(
-                plano.preco_mensal
-            );
-
-
-        card.innerHTML = `
-            <div class="card-admin-cabecalho">
-                <div>
-                    <span class="card-admin-etiqueta">
-                        SEU PLANO
-                    </span>
-
-                    <h2>
-                        ${nomePlano}
-                    </h2>
-
-                    <p class="texto-secundario-admin">
-                        ${preco} / mês
-                        · assinatura ${plano.status || "ativa"}
-                    </p>
-                </div>
-            </div>
-
-            <div
-                style="
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-                    gap: 18px;
-                    margin-top: 16px;
-                "
-            >
-                <div>
-                    ${criarLinhaUso(
-                        "Profissionais",
-                        profissionais.usados,
-                        profissionais.limite
-                    )}
-                </div>
-
-                <div>
-                    ${criarLinhaUso(
-                        "Serviços",
-                        servicos.usados,
-                        servicos.limite
-                    )}
-                </div>
-
-                <div>
-                    ${criarLinhaUso(
-                        "WhatsApp no mês",
-                        whatsapp.usados,
-                        whatsapp.limite,
-                        whatsapp.permitido === true
-                    )}
-                </div>
-            </div>
-
-            <div
-                style="
-                    margin-top: 16px;
-                    display: flex;
-                    gap: 10px;
-                    flex-wrap: wrap;
-                "
-            >
-                <span class="texto-secundario-admin">
-                    Relatórios avançados:
-                    <strong>
-                        ${
-                            recursos.relatorios_avancados
-                                ? "incluídos"
-                                : "não incluídos"
-                        }
-                    </strong>
-                </span>
-
-                <span class="texto-secundario-admin">
-                    Recursos premium:
-                    <strong>
-                        ${
-                            recursos.premium
-                                ? "incluídos"
-                                : "não incluídos"
-                        }
-                    </strong>
-                </span>
-            </div>
-        `;
-    }
-
-
-    async function carregarPlanoSaaS() {
-
-        if (carregandoPlano) {
-            return;
-        }
-
-
-        const barbeariaId =
-            obterBarbeariaIdPlano();
-
-        if (!barbeariaId) {
-            return;
-        }
-
-
-        carregandoPlano = true;
-
 
         try {
 
             const {
-                data,
+                count,
                 error
             } =
-                await supabaseV2.rpc(
-                    "obter_uso_plano",
-                    {
-                        p_barbearia_id:
-                            barbeariaId
-                    }
-                );
+                await supabaseV2
+                    .from(
+                        "servicos_v2"
+                    )
+                    .select(
+                        "id",
+                        {
+                            count: "exact",
+                            head: true
+                        }
+                    )
+                    .eq(
+                        "barbearia_id",
+                        barbeariaId
+                    )
+                    .eq(
+                        "ativo",
+                        true
+                    );
 
 
             if (error) {
@@ -1773,99 +1620,491 @@
             }
 
 
-            renderizarPlano(
-                data || {}
+            return Number(
+                count || 0
+            ) > 0;
+
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao verificar serviços da configuração inicial:",
+                erro
+            );
+
+            return false;
+        }
+    }
+
+
+    async function verificarProfissionalConfigurado(
+        barbeariaId
+    ) {
+
+        try {
+
+            const {
+                count,
+                error
+            } =
+                await supabaseV2
+                    .from(
+                        "profissionais"
+                    )
+                    .select(
+                        "id",
+                        {
+                            count: "exact",
+                            head: true
+                        }
+                    )
+                    .eq(
+                        "barbearia_id",
+                        barbeariaId
+                    )
+                    .eq(
+                        "ativo",
+                        true
+                    );
+
+
+            if (error) {
+                throw error;
+            }
+
+
+            return Number(
+                count || 0
+            ) > 0;
+
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao verificar profissionais da configuração inicial:",
+                erro
+            );
+
+            return false;
+        }
+    }
+
+
+    async function verificarExpedienteConfigurado(
+        barbeariaId
+    ) {
+
+        try {
+
+            const {
+                data: profissionais,
+                error: erroProfissionais
+            } =
+                await supabaseV2
+                    .from(
+                        "profissionais"
+                    )
+                    .select("id")
+                    .eq(
+                        "barbearia_id",
+                        barbeariaId
+                    )
+                    .eq(
+                        "ativo",
+                        true
+                    );
+
+
+            if (erroProfissionais) {
+                throw erroProfissionais;
+            }
+
+
+            const ids =
+                (profissionais || [])
+                    .map(
+                        profissional =>
+                            profissional.id
+                    )
+                    .filter(Boolean);
+
+
+            if (!ids.length) {
+                return false;
+            }
+
+
+            const {
+                count,
+                error
+            } =
+                await supabaseV2
+                    .from(
+                        "horarios_profissionais"
+                    )
+                    .select(
+                        "profissional_id",
+                        {
+                            count: "exact",
+                            head: true
+                        }
+                    )
+                    .in(
+                        "profissional_id",
+                        ids
+                    )
+                    .eq(
+                        "ativo",
+                        true
+                    );
+
+
+            if (error) {
+                throw error;
+            }
+
+
+            return Number(
+                count || 0
+            ) > 0;
+
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao verificar expediente da configuração inicial:",
+                erro
+            );
+
+            return false;
+        }
+    }
+
+
+    function atualizarItemConfiguracao(
+        seletor,
+        concluido
+    ) {
+
+        const item =
+            document.querySelector(
+                seletor
             );
 
 
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:plano-atualizado",
-                    {
-                        detail:
-                            data || {}
-                    }
-                )
+        if (!item) {
+            return;
+        }
+
+
+        item.classList.toggle(
+            "concluido",
+            concluido
+        );
+
+
+        item.classList.toggle(
+            "pendente",
+            !concluido
+        );
+
+
+        const status =
+            item.querySelector(
+                ".configuracao-status"
+            );
+
+
+        if (status) {
+
+            status.textContent =
+                concluido
+                    ? "Concluído"
+                    : "Pendente";
+        }
+
+
+        const icone =
+            item.querySelector(
+                ".configuracao-icone"
+            );
+
+
+        if (icone) {
+
+            icone.textContent =
+                concluido
+                    ? "✓"
+                    : "•";
+        }
+    }
+
+
+    function atualizarProgressoConfiguracao(
+        estado
+    ) {
+
+        const itens = [
+            estado.servico,
+            estado.profissional,
+            estado.expediente
+        ];
+
+
+        const concluidos =
+            itens.filter(
+                Boolean
+            ).length;
+
+
+        const percentual =
+            Math.round(
+                (
+                    concluidos /
+                    itens.length
+                ) * 100
+            );
+
+
+        const progresso = document.getElementById("configuracao-progresso-texto");
+        if (progresso) progresso.textContent = `${concluidos} de ${itens.length} concluídos`;
+
+        const barra =
+            document.querySelector(
+                "#configuracao-progresso-barra"
+            );
+
+
+        if (barra) {
+
+            barra.style.width =
+                `${percentual}%`;
+        }
+
+
+        const percentualElemento =
+            document.querySelector(
+                "#configuracao-progresso-percentual"
+            );
+
+
+        if (percentualElemento) {
+
+            percentualElemento.textContent =
+                `${percentual}%`;
+        }
+    }
+
+
+    async function carregarConfiguracaoInicial() {
+
+        const barbeariaId =
+            obterBarbeariaIdConfiguracao();
+
+
+        if (
+            !barbeariaId ||
+            typeof supabaseV2 === "undefined" || !supabaseV2 ||
+            window.contextoSaaS?.obterPapel?.() !== "admin"
+        ) {
+            return;
+        }
+
+
+        try {
+
+            const [
+                servico,
+                profissional,
+                expediente
+            ] =
+                await Promise.all([
+                    verificarServicoConfigurado(
+                        barbeariaId
+                    ),
+
+                    verificarProfissionalConfigurado(
+                        barbeariaId
+                    ),
+
+                    verificarExpedienteConfigurado(
+                        barbeariaId
+                    )
+                ]);
+
+
+            const estado = {
+                servico,
+                profissional,
+                expediente
+            };
+
+
+            atualizarItemConfiguracao(
+                "[data-configuracao='servico']",
+                servico
+            );
+
+
+            atualizarItemConfiguracao(
+                "[data-configuracao='profissional']",
+                profissional
+            );
+
+
+            atualizarItemConfiguracao(
+                "[data-configuracao='expediente']",
+                expediente
+            );
+
+
+            atualizarProgressoConfiguracao(
+                estado
             );
 
 
         } catch (erro) {
 
             console.error(
-                "Erro ao carregar plano:",
+                "Erro ao carregar configuração inicial:",
                 erro
             );
-
-
-            const card =
-                garantirCardPlano();
-
-
-            if (card) {
-
-                card.innerHTML = `
-                    <div class="card-admin-cabecalho">
-                        <div>
-                            <span class="card-admin-etiqueta">
-                                SEU PLANO
-                            </span>
-
-                            <h2>
-                                Não foi possível carregar o plano
-                            </h2>
-
-                            <p class="texto-secundario-admin">
-                                Os demais recursos do painel continuam disponíveis.
-                            </p>
-                        </div>
-                    </div>
-                `;
-            }
-
-
-        } finally {
-
-            carregandoPlano = false;
         }
     }
 
 
+    /*
+     * Abre a página correspondente
+     * quando o usuário clica em um
+     * item da configuração inicial.
+     */
+
+    function configurarAtalhos() {
+
+        document
+            .querySelectorAll(
+                "[data-configuracao-pagina]"
+            )
+            .forEach(
+                function (elemento) {
+
+                    if (
+                        elemento.dataset
+                            .configuracaoEvento ===
+                        "1"
+                    ) {
+                        return;
+                    }
+
+
+                    elemento.dataset
+                        .configuracaoEvento =
+                        "1";
+
+
+                    elemento.addEventListener(
+                        "click",
+                        function () {
+
+                            const pagina =
+                                elemento.dataset
+                                    .configuracaoPagina;
+
+
+                            if (!pagina) {
+                                return;
+                            }
+
+
+                            const botao =
+                                document.querySelector(
+                                    `.admin-menu-item[data-pagina="${pagina}"]`
+                                );
+
+
+                            botao?.click();
+                        }
+                    );
+                }
+            );
+    }
+
+
     document.addEventListener(
-        "admin:autenticado",
-        carregarPlanoSaaS
+        "admin:pagina-aberta",
+        async function (event) {
+
+            if (
+                event.detail?.pagina !==
+                "visao-geral"
+            ) {
+                return;
+            }
+
+
+            configurarAtalhos();
+
+            await carregarConfiguracaoInicial();
+        }
+    );
+
+
+    document.addEventListener(
+        "saas:contexto-carregado",
+        async function () {
+
+            const pagina =
+                document.querySelector(
+                    "#pagina-visao-geral"
+                );
+
+
+            if (
+                pagina &&
+                pagina.classList.contains(
+                    "ativa"
+                )
+            ) {
+
+                configurarAtalhos();
+
+                await carregarConfiguracaoInicial();
+            }
+        }
     );
 
 
     document.addEventListener(
         "admin:servicos-atualizados",
-        carregarPlanoSaaS
+        async function () {
+
+            await carregarConfiguracaoInicial();
+        }
     );
 
 
     document.addEventListener(
         "admin:profissionais-atualizados",
-        carregarPlanoSaaS
-    );
+        async function () {
 
-
-    document.addEventListener(
-        "admin:pagina-aberta",
-        function (evento) {
-
-            if (
-                evento.detail?.pagina ===
-                "visao-geral"
-            ) {
-                carregarPlanoSaaS();
-            }
+            await carregarConfiguracaoInicial();
         }
     );
 
 
-    window.adminPlanoSaaS = {
+    document.addEventListener(
+        "admin:expediente-atualizado",
+        async function () {
 
+            await carregarConfiguracaoInicial();
+        }
+    );
+
+
+    window.configuracaoInicialSaaS = {
         carregar:
-            carregarPlanoSaaS
+            carregarConfiguracaoInicial
     };
+
 
 })();

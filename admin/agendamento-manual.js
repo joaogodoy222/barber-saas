@@ -78,6 +78,15 @@
     let profissionalSelecionadoId = null;
     let selectProfissional = null;
 
+    let modoEdicao = false;
+    let agendamentoEmEdicao = null;
+
+    let blocoRecorrencia = null;
+    let checkboxRecorrencia = null;
+    let opcoesRecorrencia = null;
+    let selectFrequenciaRecorrencia = null;
+    let inputQuantidadeRecorrencia = null;
+
 
     if (
         !botaoNovoAgendamento ||
@@ -88,6 +97,249 @@
             "Agendamento manual: elementos do modal não encontrados."
         );
         return;
+    }
+
+
+    function garantirControlesRecorrencia() {
+
+        if (
+            document.querySelector(
+                "#agendamento-manual-recorrente"
+            )
+        ) {
+
+            blocoRecorrencia =
+                document.querySelector(
+                    "#agendamento-manual-bloco-recorrencia"
+                );
+
+            checkboxRecorrencia =
+                document.querySelector(
+                    "#agendamento-manual-recorrente"
+                );
+
+            opcoesRecorrencia =
+                document.querySelector(
+                    "#agendamento-manual-opcoes-recorrencia"
+                );
+
+            selectFrequenciaRecorrencia =
+                document.querySelector(
+                    "#agendamento-manual-frequencia"
+                );
+
+            inputQuantidadeRecorrencia =
+                document.querySelector(
+                    "#agendamento-manual-quantidade"
+                );
+
+            return;
+        }
+
+
+        const blocoData =
+            inputData?.closest(
+                ".campos-duplos"
+            );
+
+
+        if (!blocoData) {
+            return;
+        }
+
+
+        blocoRecorrencia =
+            document.createElement(
+                "div"
+            );
+
+        blocoRecorrencia.id =
+            "agendamento-manual-bloco-recorrencia";
+
+        blocoRecorrencia.style.marginTop =
+            "14px";
+
+        blocoRecorrencia.innerHTML = `
+            <label
+                style="
+                    display:flex;
+                    align-items:center;
+                    gap:10px;
+                    cursor:pointer;
+                    font-weight:600;
+                "
+            >
+                <input
+                    id="agendamento-manual-recorrente"
+                    type="checkbox"
+                    style="
+                        width:18px;
+                        height:18px;
+                        margin:0;
+                    "
+                >
+
+                Repetir agendamento
+            </label>
+
+            <div
+                id="agendamento-manual-opcoes-recorrencia"
+                class="campos-duplos"
+                style="
+                    display:none;
+                    margin-top:12px;
+                "
+            >
+                <div class="campo-admin">
+                    <label for="agendamento-manual-frequencia">
+                        Frequência
+                    </label>
+
+                    <select id="agendamento-manual-frequencia">
+                        <option value="7">
+                            Toda semana
+                        </option>
+
+                        <option value="14">
+                            A cada 15 dias
+                        </option>
+
+                        <option value="mensal">
+                            Todo mês
+                        </option>
+                    </select>
+                </div>
+
+                <div class="campo-admin">
+                    <label for="agendamento-manual-quantidade">
+                        Quantidade
+                    </label>
+
+                    <input
+                        id="agendamento-manual-quantidade"
+                        type="number"
+                        min="2"
+                        max="52"
+                        value="4"
+                        inputmode="numeric"
+                    >
+                </div>
+            </div>
+
+            <p
+                id="agendamento-manual-ajuda-recorrencia"
+                class="texto-secundario-admin"
+                style="
+                    display:none;
+                    margin:8px 0 0;
+                "
+            >
+                Serão criados agendamentos independentes
+                mantendo cliente, profissional, horário e serviços.
+            </p>
+        `;
+
+
+        blocoData.insertAdjacentElement(
+            "afterend",
+            blocoRecorrencia
+        );
+
+
+        checkboxRecorrencia =
+            blocoRecorrencia.querySelector(
+                "#agendamento-manual-recorrente"
+            );
+
+        opcoesRecorrencia =
+            blocoRecorrencia.querySelector(
+                "#agendamento-manual-opcoes-recorrencia"
+            );
+
+        selectFrequenciaRecorrencia =
+            blocoRecorrencia.querySelector(
+                "#agendamento-manual-frequencia"
+            );
+
+        inputQuantidadeRecorrencia =
+            blocoRecorrencia.querySelector(
+                "#agendamento-manual-quantidade"
+            );
+
+        const ajuda =
+            blocoRecorrencia.querySelector(
+                "#agendamento-manual-ajuda-recorrencia"
+            );
+
+
+        checkboxRecorrencia.addEventListener(
+            "change",
+            function () {
+
+                const ativo =
+                    checkboxRecorrencia.checked;
+
+                opcoesRecorrencia.style.display =
+                    ativo
+                        ? ""
+                        : "none";
+
+                ajuda.style.display =
+                    ativo
+                        ? ""
+                        : "none";
+            }
+        );
+    }
+
+
+    function resetarControlesRecorrencia() {
+
+        garantirControlesRecorrencia();
+
+
+        if (checkboxRecorrencia) {
+            checkboxRecorrencia.checked =
+                false;
+        }
+
+
+        if (opcoesRecorrencia) {
+            opcoesRecorrencia.style.display =
+                "none";
+        }
+
+
+        if (selectFrequenciaRecorrencia) {
+            selectFrequenciaRecorrencia.value =
+                "7";
+        }
+
+
+        if (inputQuantidadeRecorrencia) {
+            inputQuantidadeRecorrencia.value =
+                "4";
+        }
+
+
+        const ajuda =
+            document.querySelector(
+                "#agendamento-manual-ajuda-recorrencia"
+            );
+
+
+        if (ajuda) {
+            ajuda.style.display =
+                "none";
+        }
+
+
+        if (blocoRecorrencia) {
+            blocoRecorrencia.style.display =
+                modoEdicao
+                    ? "none"
+                    : "";
+        }
     }
 
 
@@ -115,6 +367,9 @@
             null
         );
     }
+
+
+    garantirControlesRecorrencia();
 
 
     async function carregarProfissionais() {
@@ -347,7 +602,7 @@
 
                         return `
                             <option
-                                value="${profissional.id}"
+                                value="${escaparHtml(profissional.id)}"
                                 ${selecionado}
                             >
                                 ${escaparHtml(
@@ -744,7 +999,7 @@
 
                             <input
                                 type="checkbox"
-                                value="${servico.id}"
+                                value="${escaparHtml(servico.id)}"
                             >
 
                             <span>
@@ -1109,7 +1364,7 @@
                         <button
                             class="agendamento-sugestao-cliente"
                             type="button"
-                            data-cliente-id="${cliente.id}"
+                            data-cliente-id="${escaparHtml(cliente.id)}"
                         >
                             <strong>
                                 ${escaparHtml(
@@ -1224,26 +1479,22 @@
         ) {
 
             const inicio =
-                new Date(
-                    `${inputData.value}T${inputHora.value}:00`
+                window.fusoHorarioSaaS.converterInputsParaUtc(
+                    inputData.value,
+                    inputHora.value
                 );
 
             const fim =
+                inicio &&
                 new Date(
                     inicio.getTime() +
                     duracao * 60000
                 );
 
 
-            textoFim =
-                ` • termina às ${fim
-                    .toLocaleTimeString(
-                        "pt-BR",
-                        {
-                            hour: "2-digit",
-                            minute: "2-digit"
-                        }
-                    )}`;
+            textoFim = fim
+                ? ` • termina às ${window.fusoHorarioSaaS.formatarHoraFuso(fim)}`
+                : "";
         }
 
 
@@ -1413,6 +1664,70 @@
     }
 
 
+    function marcarServicosDaEdicao() {
+
+        if (
+            !modoEdicao ||
+            !agendamentoEmEdicao ||
+            !Array.isArray(
+                agendamentoEmEdicao.servicos
+            )
+        ) {
+            return;
+        }
+
+
+        const nomesAtuais =
+            agendamentoEmEdicao.servicos
+                .map(
+                    function (servico) {
+                        return normalizarTexto(
+                            servico.nome_servico ||
+                            servico.nome ||
+                            ""
+                        );
+                    }
+                )
+                .filter(Boolean);
+
+
+        listaServicos
+            .querySelectorAll(
+                'input[type="checkbox"]'
+            )
+            .forEach(
+                function (input) {
+
+                    const servico =
+                        servicosDisponiveis.find(
+                            function (item) {
+                                return (
+                                    String(item.id) ===
+                                    String(input.value)
+                                );
+                            }
+                        );
+
+
+                    if (!servico) {
+                        return;
+                    }
+
+
+                    input.checked =
+                        nomesAtuais.includes(
+                            normalizarTexto(
+                                servico.nome
+                            )
+                        );
+                }
+            );
+
+
+        calcularResumo();
+    }
+
+
     function obterDataSelecionadaAgenda() {
 
         const inputAgenda =
@@ -1456,15 +1771,39 @@
         }
 
 
-        return formatarDataInput(
-            new Date()
-        );
+        return window.fusoHorarioSaaS
+            .formatarInputsDataHora(
+                new Date()
+            )
+            .data;
     }
 
 
     async function abrirModal() {
 
+        modoEdicao =
+            false;
+
+        agendamentoEmEdicao =
+            null;
+
         form.reset();
+
+        resetarControlesRecorrencia();
+
+
+        const tituloModal =
+            document.querySelector(
+                "#titulo-modal-agendamento-manual"
+            );
+
+        if (tituloModal) {
+            tituloModal.textContent =
+                "Agendar cliente";
+        }
+
+        botaoSalvar.textContent =
+            "Salvar agendamento";
 
         status.textContent = "";
 
@@ -1548,6 +1887,175 @@
     }
 
 
+    async function abrirModalEdicao(
+        agendamento
+    ) {
+
+        if (
+            !agendamento ||
+            !agendamento.id
+        ) {
+            return;
+        }
+
+
+        modoEdicao =
+            true;
+
+        agendamentoEmEdicao =
+            agendamento;
+
+
+        form.reset();
+
+        resetarControlesRecorrencia();
+
+        if (blocoRecorrencia) {
+            blocoRecorrencia.style.display =
+                "none";
+        }
+
+        status.textContent =
+            "";
+
+        resumoTexto.textContent =
+            "Carregando dados do agendamento...";
+
+
+        const tituloModal =
+            document.querySelector(
+                "#titulo-modal-agendamento-manual"
+            );
+
+        if (tituloModal) {
+            tituloModal.textContent =
+                "Editar agendamento";
+        }
+
+
+        botaoSalvar.textContent =
+            "Salvar alterações";
+
+
+        inputNome.value =
+            agendamento.cliente?.nome ||
+            "";
+
+        inputWhatsapp.value =
+            mascararWhatsapp(
+                agendamento.cliente?.whatsapp ||
+                ""
+            );
+
+
+        const inputsPreenchidos =
+            window.fusoHorarioSaaS.formatarInputsDataHora(
+                agendamento.inicio
+            );
+
+        inputData.value = inputsPreenchidos.data;
+        inputHora.value = inputsPreenchidos.hora;
+
+
+        profissionalSelecionadoId =
+            agendamento.profissional_id ||
+            null;
+
+
+        clienteSelecionado =
+            agendamento.cliente
+                ? {
+                    id:
+                        agendamento.cliente_id,
+
+                    nome:
+                        agendamento.cliente.nome,
+
+                    whatsapp:
+                        agendamento.cliente.whatsapp
+                }
+                : null;
+
+
+        modal.classList.add(
+            "ativo"
+        );
+
+        modal.setAttribute(
+            "aria-hidden",
+            "false"
+        );
+
+
+        if (inputBuscaServico) {
+            inputBuscaServico.value =
+                "";
+        }
+
+
+        if (avisoCliente) {
+            avisoCliente.textContent =
+                "";
+
+            avisoCliente.className =
+                "agendamento-aviso-cliente";
+        }
+
+
+        if (sugestoesCliente) {
+            sugestoesCliente.innerHTML =
+                "";
+
+            sugestoesCliente.classList.remove(
+                "ativo"
+            );
+        }
+
+
+        try {
+
+            await carregarProfissionais();
+
+
+            profissionalSelecionadoId =
+                agendamento.profissional_id ||
+                profissionalSelecionadoId;
+
+
+            renderizarSeletorProfissional();
+
+
+            await Promise.all([
+                carregarServicos(),
+                carregarClientes()
+            ]);
+
+
+            atualizarAvisoCliente();
+
+            marcarServicosDaEdicao();
+
+
+            setTimeout(
+                function () {
+                    inputNome.focus();
+                },
+                20
+            );
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao abrir edição do agendamento:",
+                erro
+            );
+
+            status.textContent =
+                "Não foi possível carregar os dados para edição.";
+        }
+    }
+
+
     function fecharModal() {
 
         modal.classList.remove(
@@ -1574,8 +2082,35 @@
         fim
     ) {
 
+        const partesInicioBarbearia =
+            window.fusoHorarioSaaS
+                .formatarInputsDataHora(
+                    inicio
+                );
+
+        const partesFimBarbearia =
+            window.fusoHorarioSaaS
+                .formatarInputsDataHora(
+                    fim
+                );
+
+        const [anoLocal, mesLocal, diaLocal] =
+            partesInicioBarbearia.data
+                .split("-")
+                .map(Number);
+
         const diaSemana =
-            inicio.getDay();
+            new Date(
+                Date.UTC(
+                    anoLocal,
+                    (mesLocal || 1) - 1,
+                    diaLocal || 1,
+                    12,
+                    0,
+                    0,
+                    0
+                )
+            ).getUTCDay();
 
 
         const {
@@ -1626,13 +2161,23 @@
         }
 
 
+        const [horaInicioLocal, minutoInicioLocal] =
+            partesInicioBarbearia.hora
+                .split(":")
+                .map(Number);
+
+        const [horaFimLocal, minutoFimLocal] =
+            partesFimBarbearia.hora
+                .split(":")
+                .map(Number);
+
         const inicioMinutos =
-            inicio.getHours() * 60 +
-            inicio.getMinutes();
+            (horaInicioLocal || 0) * 60 +
+            (minutoInicioLocal || 0);
 
         const fimMinutos =
-            fim.getHours() * 60 +
-            fim.getMinutes();
+            (horaFimLocal || 0) * 60 +
+            (minutoFimLocal || 0);
 
 
         const cabeNoExpediente =
@@ -1677,26 +2222,19 @@
         }
 
 
+        const limitesDia =
+            window.fusoHorarioSaaS
+                .limitesDoDiaEmUtc(
+                    partesInicioBarbearia.data
+                );
+
         const inicioDia =
-            new Date(inicio);
-
-        inicioDia.setHours(
-            0,
-            0,
-            0,
-            0
-        );
-
+            limitesDia.inicio;
 
         const fimDia =
-            new Date(inicio);
-
-        fimDia.setHours(
-            23,
-            59,
-            59,
-            999
-        );
+            new Date(
+                limitesDia.fimExclusivo.getTime() - 1
+            );
 
 
         const {
@@ -1735,6 +2273,29 @@
             (ocupacoes || []).some(
                 function (ocupacao) {
 
+                    if (
+                        modoEdicao &&
+                        agendamentoEmEdicao &&
+                        (
+                            String(
+                                ocupacao.id || ""
+                            ) ===
+                                String(
+                                    agendamentoEmEdicao.id
+                                ) ||
+                            String(
+                                ocupacao.agendamento_id || ""
+                            ) ===
+                                String(
+                                    agendamentoEmEdicao.id
+                                )
+                        )
+                    ) {
+
+                        return false;
+                    }
+
+
                     const ocupadoInicio =
                         new Date(
                             ocupacao.inicio
@@ -1760,6 +2321,167 @@
                 "Esse horário já está ocupado ou bloqueado."
             );
         }
+    }
+
+
+    async function resolverClienteParaEdicao(
+        nome,
+        whatsapp
+    ) {
+
+        validarClienteSelecionado();
+
+
+        if (
+            clienteSelecionado &&
+            clienteSelecionado.id
+        ) {
+
+            return clienteSelecionado.id;
+        }
+
+
+        const existente =
+            clientesDisponiveis.find(
+                function (cliente) {
+
+                    return (
+                        somenteDigitos(
+                            cliente.whatsapp
+                        ) ===
+                        whatsapp
+                    );
+                }
+            );
+
+
+        if (existente?.id) {
+            return existente.id;
+        }
+
+
+        const {
+            data,
+            error
+        } =
+            await supabaseV2
+                .from(
+                    "clientes_v2"
+                )
+                .insert({
+                    barbearia_id:
+                        obterBarbeariaId(),
+
+                    nome:
+                        nome,
+
+                    whatsapp:
+                        whatsapp
+                })
+                .select(
+                    "id"
+                )
+                .single();
+
+
+        if (error) {
+            throw error;
+        }
+
+
+        return data.id;
+    }
+
+
+    async function salvarEdicaoAgendamento(
+        nome,
+        whatsapp,
+        selecionados,
+        resumo,
+        inicio,
+        fim
+    ) {
+
+        if (
+            !agendamentoEmEdicao ||
+            !agendamentoEmEdicao.id
+        ) {
+
+            throw new Error(
+                "Agendamento em edição não identificado."
+            );
+        }
+
+
+        const profissionalId =
+            obterProfissionalSelecionadoId();
+
+
+        if (!profissionalId) {
+
+            throw new Error(
+                "Selecione um profissional."
+            );
+        }
+
+
+        const idsServicos =
+            selecionados.map(
+                function (servico) {
+                    return servico.id;
+                }
+            );
+
+
+        const {
+            data,
+            error
+        } =
+            await supabaseV2.rpc(
+                "editar_agendamento_manual",
+                {
+                    p_barbearia_id:
+                        obterBarbeariaId(),
+
+                    p_agendamento_id:
+                        agendamentoEmEdicao.id,
+
+                    p_profissional_id:
+                        profissionalId,
+
+                    p_nome:
+                        nome,
+
+                    p_whatsapp:
+                        whatsapp,
+
+                    p_inicio:
+                        inicio.toISOString(),
+
+                    p_servicos:
+                        idsServicos
+                }
+            );
+
+
+        if (error) {
+
+            console.error(
+                "Erro ao editar agendamento manual:",
+                error
+            );
+
+            throw new Error(
+                error.message ||
+                "Não foi possível atualizar o agendamento."
+            );
+        }
+
+
+        console.log(
+            "Agendamento manual atualizado:",
+            data
+        );
     }
 
 
@@ -2001,9 +2723,18 @@
 
 
             const inicio =
-                new Date(
-                    `${inputData.value}T${inputHora.value}:00`
+                window.fusoHorarioSaaS.converterInputsParaUtc(
+                    inputData.value,
+                    inputHora.value
                 );
+
+            if (!inicio) {
+
+                status.textContent =
+                    "Data ou horário inválidos.";
+
+                return;
+            }
 
 
             const fim =
@@ -2011,6 +2742,20 @@
                     inicio.getTime() +
                     resumo.duracao * 60000
                 );
+
+
+            if (
+                inicio.getTime() <=
+                Date.now()
+            ) {
+
+                status.textContent =
+                    "Escolha uma data e um horário futuros.";
+
+                inputData.focus();
+
+                return;
+            }
 
 
             botaoSalvar.disabled = true;
@@ -2024,14 +2769,86 @@
 
             try {
 
-                await validarDisponibilidade(
-                    inicio,
-                    fim
-                );
+                if (modoEdicao) {
+
+                    status.textContent =
+                        "Salvando alterações...";
+
+
+                    await salvarEdicaoAgendamento(
+                        nome,
+                        whatsapp,
+                        selecionados,
+                        resumo,
+                        inicio,
+                        fim
+                    );
+
+
+                    const inputAgenda =
+                        document.querySelector(
+                            "#data-agenda-admin"
+                        );
+
+
+                    if (inputAgenda) {
+
+                        inputAgenda.value =
+                            inputData.value;
+
+                        inputAgenda.dispatchEvent(
+                            new Event(
+                                "change",
+                                {
+                                    bubbles: true
+                                }
+                            )
+                        );
+                    }
+
+
+                    fecharModal();
+
+
+                    await atualizarModulosDepoisDeSalvar();
+
+
+                    alert(
+                        "Agendamento atualizado com sucesso."
+                    );
+
+
+                    modoEdicao =
+                        false;
+
+                    agendamentoEmEdicao =
+                        null;
+
+
+                    return;
+                }
+
+
+                const recorrente =
+                    Boolean(
+                        checkboxRecorrencia &&
+                        checkboxRecorrencia.checked
+                    );
+
+
+                if (!recorrente) {
+
+                    await validarDisponibilidade(
+                        inicio,
+                        fim
+                    );
+                }
 
 
                 status.textContent =
-                    "Registrando agendamento...";
+                    recorrente
+                        ? "Validando e criando recorrência..."
+                        : "Registrando agendamento...";
 
 
                 const idsServicos =
@@ -2042,31 +2859,104 @@
                     );
 
 
+                let nomeFuncao =
+                    "criar_agendamento_manual";
+
+                let parametrosRpc = {
+                    p_barbearia_id:
+                        obterBarbeariaId(),
+
+                    p_profissional_id:
+                        obterProfissionalSelecionadoId(),
+
+                    p_nome:
+                        nome,
+
+                    p_whatsapp:
+                        whatsapp,
+
+                    p_inicio:
+                        inicio.toISOString(),
+
+                    p_servicos:
+                        idsServicos
+                };
+
+
+                let quantidadeRecorrencia =
+                    1;
+
+
+                if (recorrente) {
+
+                    quantidadeRecorrencia =
+                        Number(
+                            inputQuantidadeRecorrencia?.value
+                        );
+
+
+                    if (
+                        !Number.isInteger(
+                            quantidadeRecorrencia
+                        ) ||
+                        quantidadeRecorrencia < 2 ||
+                        quantidadeRecorrencia > 52
+                    ) {
+
+                        throw new Error(
+                            "Informe uma quantidade entre 2 e 52 agendamentos."
+                        );
+                    }
+
+
+                    const frequenciaSelecionada =
+                        selectFrequenciaRecorrencia?.value;
+
+
+                    const mapaFrequencias = {
+                        "7": "semanal",
+                        "14": "quinzenal",
+                        "mensal": "mensal"
+                    };
+
+
+                    const frequenciaRpc =
+                        mapaFrequencias[
+                            frequenciaSelecionada
+                        ];
+
+
+                    if (!frequenciaRpc) {
+
+                        throw new Error(
+                            "Selecione uma frequência válida."
+                        );
+                    }
+
+
+                    nomeFuncao =
+                        "criar_agendamentos_recorrentes";
+
+
+                    parametrosRpc = {
+                        ...parametrosRpc,
+
+                        p_frequencia:
+                            frequenciaRpc,
+
+                        p_quantidade:
+                            quantidadeRecorrencia
+                    };
+                }
+
+
                 const {
                     data,
                     error
                 } =
                     await supabaseV2.rpc(
-                        "criar_agendamento_publico",
-                        {
-                            p_barbearia_id:
-                                obterBarbeariaId(),
-
-                            p_profissional_id:
-                                obterProfissionalSelecionadoId(),
-
-                            p_nome:
-                                nome,
-
-                            p_whatsapp:
-                                whatsapp,
-
-                            p_inicio:
-                                inicio.toISOString(),
-
-                            p_servicos:
-                                idsServicos
-                        }
+                        nomeFuncao,
+                        parametrosRpc
                     );
 
 
@@ -2078,14 +2968,15 @@
                     );
 
                     throw new Error(
-                        error.message ||
                         "Não foi possível salvar o agendamento."
                     );
                 }
 
 
                 console.log(
-                    "Agendamento manual criado:",
+                    recorrente
+                        ? "Agendamentos recorrentes criados:"
+                        : "Agendamento manual criado:",
                     data
                 );
 
@@ -2125,7 +3016,9 @@
 
 
                 alert(
-                    "Agendamento criado com sucesso."
+                    recorrente
+                        ? `${quantidadeRecorrencia} agendamentos recorrentes criados com sucesso.`
+                        : "Agendamento criado com sucesso."
                 );
 
             } catch (erro) {
@@ -2144,7 +3037,9 @@
                 botaoSalvar.disabled = false;
 
                 botaoSalvar.textContent =
-                    "Salvar agendamento";
+                    modoEdicao
+                        ? "Salvar alterações"
+                        : "Salvar agendamento";
             }
         }
     );
@@ -2185,6 +3080,9 @@
 
         abrir:
             abrirModal,
+
+        editar:
+            abrirModalEdicao,
 
         definirProfissional:
             function (profissionalId) {

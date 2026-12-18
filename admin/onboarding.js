@@ -74,6 +74,55 @@
     }
 
 
+    // Traduz mensagens tÃ©cnicas do Supabase (Auth/Postgres) para
+    // um texto amigÃ¡vel em portuguÃªs. Sem isso, o usuÃ¡rio pode ver
+    // erros crus como "User already registered" (em inglÃªs) ou
+    // "duplicate key value violates unique constraint ...".
+    function mensagemAmigavel(erro, fallback) {
+
+        const texto = String(erro?.message || "").toLowerCase();
+
+        if (!texto) {
+            return fallback;
+        }
+
+        if (texto.includes("user already registered")) {
+            return "JÃ¡ existe uma conta com este e-mail. Tente entrar.";
+        }
+
+        if (
+            texto.includes("password should be at least") ||
+            texto.includes("password should contain")
+        ) {
+            return "A senha nÃ£o atende aos requisitos mÃ­nimos de seguranÃ§a.";
+        }
+
+        if (texto.includes("invalid email")) {
+            return "Informe um e-mail vÃ¡lido.";
+        }
+
+        if (
+            texto.includes("duplicate key") &&
+            (texto.includes("slug") || texto.includes("barbearias"))
+        ) {
+            return "Esse link (identificador) jÃ¡ estÃ¡ em uso. Escolha outro.";
+        }
+
+        if (texto.includes("duplicate key")) {
+            return "Este registro jÃ¡ existe. Verifique os dados informados.";
+        }
+
+        if (
+            texto.includes("network") ||
+            texto.includes("fetch")
+        ) {
+            return "Falha de conexÃ£o. Verifique sua internet e tente novamente.";
+        }
+
+        return fallback;
+    }
+
+
     function normalizarSlug(valor) {
 
         return String(valor || "")
@@ -330,7 +379,7 @@
 
                     definirMensagem(
                         mensagemCadastro,
-                        "As senhas não são iguais.",
+                        "As senhas nÃ£o sÃ£o iguais.",
                         true
                     );
 
@@ -397,8 +446,10 @@
 
                     definirMensagem(
                         mensagemCadastro,
-                        erroCadastro?.message ||
-                        "Não foi possível criar sua conta.",
+                        mensagemAmigavel(
+                            erroCadastro,
+                            "NÃ£o foi possÃ­vel criar sua conta."
+                        ),
                         true
                     );
 
@@ -567,8 +618,10 @@
 
                     definirMensagem(
                         mensagemOnboarding,
-                        erroOnboarding?.message ||
-                        "Não foi possível criar a barbearia.",
+                        mensagemAmigavel(
+                            erroOnboarding,
+                            "NÃ£o foi possÃ­vel criar a barbearia."
+                        ),
                         true
                     );
 
@@ -605,10 +658,14 @@
     }
 
 
-    document.addEventListener(
-        "DOMContentLoaded",
-        verificarOnboardingPendente
-    );
+    // Removido o auto-disparo em DOMContentLoaded: admin.js jÃ¡ cobre
+    // exatamente este caso dentro de verificarSessao() /
+    // processarUsuarioAutenticado() (usuarioPossuiBarbearia ->
+    // mostrarOnboarding). Manter os dois rodando em paralelo gerava
+    // duas consultas concorrentes ao Supabase e uma corrida entre
+    // telas mexendo no mesmo DOM a cada carregamento da pÃ¡gina.
+    // A funÃ§Ã£o continua disponÃ­vel para chamada manual, se precisar:
+    // window.adminOnboarding.verificar()
 
 
     window.adminOnboarding = {

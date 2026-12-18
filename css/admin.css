@@ -1,8 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
 /* =========================================================
-   BARBER SAAS — ADMIN
-   CSS consolidado para o painel único
+   BARBER SAAS â€” ADMIN
+   CSS consolidado para o painel Ãºnico
 ========================================================= */
 
 :root {
@@ -195,7 +195,7 @@ a {
 
 
 /* =========================================================
-   PAINEL ÚNICO — LAYOUT
+   PAINEL ÃšNICO â€” LAYOUT
 ========================================================= */
 
 #painel-admin,
@@ -251,7 +251,7 @@ a {
 
 
 /* =========================================================
-   SIDEBAR — COMPATÍVEL COM PAINEL ANTIGO E NOVO
+   SIDEBAR â€” COMPATÃVEL COM PAINEL ANTIGO E NOVO
 ========================================================= */
 
 .admin-sidebar,
@@ -419,7 +419,7 @@ a {
 
 
 /* =========================================================
-   CABEÇALHOS
+   CABEÃ‡ALHOS
 ========================================================= */
 
 .admin-topo,
@@ -487,7 +487,7 @@ a {
 
 
 /* =========================================================
-   BOTÕES GERAIS
+   BOTÃ•ES GERAIS
 ========================================================= */
 
 .botao-principal-admin,
@@ -588,7 +588,7 @@ a {
 
 
 /* =========================================================
-   VISÃO GERAL
+   VISÃƒO GERAL
 ========================================================= */
 
 #pagina-visao-geral {
@@ -600,7 +600,7 @@ a {
     margin-bottom: 26px;
 }
 
-/* Compatibilidade com a versão em que os indicadores ficaram
+/* Compatibilidade com a versÃ£o em que os indicadores ficaram
    dentro de um bloco simples */
 #pagina-visao-geral .dashboard-resumo,
 #pagina-visao-geral .dashboard-metricas,
@@ -627,7 +627,7 @@ a {
     color: inherit;
 }
 
-/* Números do topo quando o ID está aplicado diretamente no valor */
+/* NÃºmeros do topo quando o ID estÃ¡ aplicado diretamente no valor */
 #dashboard-agendamentos-hoje,
 #dashboard-faturamento-hoje,
 #dashboard-total-clientes,
@@ -635,7 +635,7 @@ a {
     font-weight: 800;
 }
 
-/* Dá cara de card aos containers logo abaixo do resumo */
+/* DÃ¡ cara de card aos containers logo abaixo do resumo */
 #pagina-visao-geral > section:not(.pagina-admin),
 #pagina-visao-geral > article,
 #pagina-visao-geral > .card-admin {
@@ -706,7 +706,7 @@ a {
 
 
 /* =========================================================
-   AGENDA — TOPO E CONTROLES
+   AGENDA â€” TOPO E CONTROLES
 ========================================================= */
 
 .agenda-controles {
@@ -779,7 +779,7 @@ a {
 
 
 /* =========================================================
-   AGENDA — LAYOUT
+   AGENDA â€” LAYOUT
 ========================================================= */
 
 .agenda-layout {
@@ -876,7 +876,7 @@ a {
 
 
 /* =========================================================
-   AGENDA — TIMELINE
+   AGENDA â€” TIMELINE
 ========================================================= */
 
 .timeline-agenda {
@@ -1254,7 +1254,7 @@ a {
 
 
 /* =========================================================
-   SERVIÇOS
+   SERVIÃ‡OS
 ========================================================= */
 
 .servicos-resumo {
@@ -1448,7 +1448,7 @@ a {
 
 
 /* =========================================================
-   EXPEDIENTE — HTML ANTIGO
+   EXPEDIENTE â€” HTML ANTIGO
 ========================================================= */
 
 .card-expediente-config {
@@ -1618,7 +1618,7 @@ a {
 
 
 /* =========================================================
-   EXPEDIENTE — JS NOVO
+   EXPEDIENTE â€” JS NOVO
 ========================================================= */
 
 #lista-dias-expediente {
@@ -2495,9 +2495,9 @@ select:focus-visible {
     outline-offset: 2px;
 }
 /* =========================================================
-   CORREÇÃO FINAL — PAINEL ÚNICO / VISÃO GERAL
-   Evita conflito com style.css e mantém a interface de
-   desktop mesmo quando o navegador está em meia tela.
+   CORREÃ‡ÃƒO FINAL â€” PAINEL ÃšNICO / VISÃƒO GERAL
+   Evita conflito com style.css e mantÃ©m a interface de
+   desktop mesmo quando o navegador estÃ¡ em meia tela.
 ========================================================= */
 
 #painel-admin {
@@ -2517,14 +2517,14 @@ select:focus-visible {
     min-width: 0 !important;
 }
 
-/* Cabeçalho da visão geral */
+/* CabeÃ§alho da visÃ£o geral */
 #pagina-visao-geral .admin-topo,
 #pagina-visao-geral .admin-cabecalho {
     width: 100% !important;
 }
 
 /*
-   O HTML da Visão Geral passou por algumas versões.
+   O HTML da VisÃ£o Geral passou por algumas versÃµes.
    Estes seletores usam os IDs funcionais para encontrar
    automaticamente o card correto, sem depender do nome
    antigo das classes.
@@ -2590,7 +2590,7 @@ select:focus-visible {
     line-height: 1.45 !important;
 }
 
-/* Cards inferiores da Visão Geral */
+/* Cards inferiores da VisÃ£o Geral */
 #pagina-visao-geral :is(article, div, section):has(> #dashboard-proximos-agendamentos),
 #pagina-visao-geral :is(article, div, section):has(> #dashboard-expediente-hoje) {
     width: 100% !important;
@@ -2611,13 +2611,13 @@ select:focus-visible {
     align-items: stretch !important;
 }
 
-/* Caso os próprios cards sejam filhos diretos da página */
+/* Caso os prÃ³prios cards sejam filhos diretos da pÃ¡gina */
 #pagina-visao-geral > :is(article, div, section):has(> #dashboard-proximos-agendamentos),
 #pagina-visao-geral > :is(article, div, section):has(> #dashboard-expediente-hoje) {
     margin-top: 18px !important;
 }
 
-/* Proteção contra regras antigas de largura vindas do style.css */
+/* ProteÃ§Ã£o contra regras antigas de largura vindas do style.css */
 #pagina-visao-geral *,
 #pagina-financeiro *,
 #pagina-agenda *,
@@ -2627,7 +2627,7 @@ select:focus-visible {
     max-width: none;
 }
 
-/* Mantém a sidebar lateral em notebooks e em janela dividida. */
+/* MantÃ©m a sidebar lateral em notebooks e em janela dividida. */
 @media (min-width: 721px) {
     #painel-admin {
         padding-top: 0 !important;
@@ -2712,7 +2712,7 @@ select:focus-visible {
 }
 
 /* =========================================================
-   POLIMENTO VISUAL — COMPATÍVEL COM CLARO E ESCURO
+   POLIMENTO VISUAL â€” COMPATÃVEL COM CLARO E ESCURO
 ========================================================= */
 
 /* Base */
@@ -2794,7 +2794,7 @@ body {
     flex: 0 0 42px !important;
 }
 
-/* Cabeçalhos */
+/* CabeÃ§alhos */
 .admin-topo {
     margin-bottom: 26px !important;
 }
@@ -2855,7 +2855,7 @@ body {
     border-radius: 18px !important;
 }
 
-/* Visão geral */
+/* VisÃ£o geral */
 .resumo-dashboard {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -3001,7 +3001,7 @@ body {
     background: var(--cor-destaque-suave) !important;
 }
 
-/* Clientes e Serviços */
+/* Clientes e ServiÃ§os */
 .clientes-resumo,
 .servicos-resumo {
     display: grid !important;
@@ -3182,7 +3182,7 @@ body {
     background: var(--cor-superficie-3) !important;
 }
 
-/* Inputs e botões */
+/* Inputs e botÃµes */
 .botao-principal-admin {
     min-height: 44px !important;
     border-radius: 10px !important;
@@ -3222,7 +3222,7 @@ body {
     color: var(--cor-texto-2) !important;
 }
 
-/* Tema escuro: apenas reforça a aparência premium */
+/* Tema escuro: apenas reforÃ§a a aparÃªncia premium */
 body.tema-escuro {
     color-scheme: dark;
 }
@@ -3281,3 +3281,3064 @@ body.tema-escuro #painel-admin {
     }
 }
 
+
+/* =========================================================
+   AGENDA â€” ÃREA AMPLA E ESCALÃVEL
+   MantÃ©m a agenda confortÃ¡vel mesmo com equipes maiores.
+========================================================= */
+#pagina-agenda {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+#pagina-agenda .agenda-layout {
+    width: 100% !important;
+    grid-template-columns: minmax(720px, 1fr) 270px !important;
+    gap: 18px !important;
+    align-items: start !important;
+}
+
+#pagina-agenda .agenda-principal {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 720px !important;
+    overflow: hidden !important;
+}
+
+#pagina-agenda .agenda-visual {
+    min-width: 680px !important;
+}
+
+#pagina-agenda .seletor-profissional-agenda {
+    width: 100% !important;
+    max-width: 460px !important;
+}
+
+#pagina-agenda .seletor-profissional-agenda select {
+    width: 100% !important;
+    min-width: 240px !important;
+}
+
+#pagina-agenda .evento-agenda-visual {
+    grid-template-columns: 72px minmax(0, 1fr) !important;
+}
+
+@media (max-width: 1180px) {
+    #pagina-agenda .agenda-layout {
+        grid-template-columns: 1fr !important;
+    }
+
+    #pagina-agenda .agenda-lateral {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+    }
+}
+
+@media (max-width: 720px) {
+    #pagina-agenda .agenda-principal {
+        overflow-x: auto !important;
+    }
+
+    #pagina-agenda .agenda-lateral {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* =========================================================
+   AGENDA â€” VISÃƒO DE EQUIPE POR COLUNAS
+========================================================= */
+#pagina-agenda .timeline-agenda {
+    width: 100%;
+    min-width: 0;
+}
+
+#pagina-agenda .agenda-equipe-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding-bottom: 10px;
+    scrollbar-gutter: stable;
+}
+
+#pagina-agenda .agenda-equipe {
+    --largura-horas: 72px;
+    --largura-profissional: 220px;
+    display: grid;
+    grid-template-columns: var(--largura-horas) repeat(var(--qtd-profissionais), minmax(var(--largura-profissional), 1fr));
+    grid-template-rows: 58px auto;
+    min-width: calc(var(--largura-horas) + (var(--qtd-profissionais) * var(--largura-profissional)));
+    border: 1px solid var(--cor-borda);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--cor-superficie-1);
+}
+
+#pagina-agenda .agenda-equipe-canto,
+#pagina-agenda .agenda-equipe-profissional {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--cor-borda);
+    background: var(--cor-superficie-1);
+}
+
+#pagina-agenda .agenda-equipe-canto {
+    left: 0;
+    z-index: 10;
+    color: var(--cor-texto-3);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+#pagina-agenda .agenda-equipe-profissional {
+    border-left: 1px solid var(--cor-borda);
+}
+
+#pagina-agenda .agenda-equipe-profissional strong {
+    overflow: hidden;
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#pagina-agenda .agenda-profissional-avatar {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--cor-destaque);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+#pagina-agenda .agenda-equipe-horas {
+    position: sticky;
+    left: 0;
+    z-index: 6;
+    grid-column: 1;
+    grid-row: 2;
+    background: var(--cor-superficie-1);
+    border-right: 1px solid var(--cor-borda);
+}
+
+#pagina-agenda .agenda-equipe-horas .agenda-marcador-hora {
+    right: 12px;
+}
+
+#pagina-agenda .agenda-equipe-coluna {
+    position: relative;
+    grid-row: 2;
+    min-width: 0;
+    border-right: 1px solid var(--cor-borda);
+    background: var(--cor-superficie-1);
+}
+
+#pagina-agenda .agenda-equipe-coluna:last-child {
+    border-right: 0;
+}
+
+#pagina-agenda .evento-agenda-equipe {
+    left: 6px !important;
+    right: 6px !important;
+    grid-template-columns: 48px minmax(0, 1fr) !important;
+    gap: 7px !important;
+    padding: 7px 8px !important;
+    border-radius: 8px !important;
+}
+
+#pagina-agenda .evento-agenda-equipe .evento-visual-horario {
+    font-size: 10px;
+}
+
+#pagina-agenda .evento-agenda-equipe .evento-visual-conteudo strong {
+    font-size: 10px;
+}
+
+#pagina-agenda .evento-agenda-equipe .botao-remover-bloqueio {
+    display: none;
+}
+
+@media (min-width: 1500px) {
+    #pagina-agenda .agenda-equipe {
+        --largura-profissional: 240px;
+    }
+}
+
+@media (max-width: 720px) {
+    #pagina-agenda .agenda-equipe {
+        --largura-horas: 58px;
+        --largura-profissional: 190px;
+    }
+}
+
+/* =========================================================
+   MENU LATERAL SOBREPOSTO â€” NÃƒO CONSOME LARGURA DO PAINEL
+========================================================= */
+
+#painel-admin {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding-left: 0 !important;
+}
+
+#painel-admin > .admin-main,
+#painel-admin > .admin-conteudo,
+.admin-main,
+.admin-conteudo {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+}
+
+#painel-admin > .sidebar,
+#painel-admin > .admin-sidebar {
+    position: fixed !important;
+    z-index: 10020 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: min(290px, 86vw) !important;
+    height: 100vh !important;
+    min-height: 100vh !important;
+    max-height: 100vh !important;
+    transform: translateX(-105%) !important;
+    transition: transform .22s ease, box-shadow .22s ease !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-shadow: 18px 0 48px rgba(0, 0, 0, .24) !important;
+}
+
+#painel-admin.menu-admin-aberto > .sidebar,
+#painel-admin.menu-admin-aberto > .admin-sidebar {
+    transform: translateX(0) !important;
+}
+
+.botao-menu-admin {
+    position: fixed;
+    z-index: 10030;
+    top: 18px;
+    left: 18px;
+    width: 46px;
+    height: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+    border: 1px solid var(--cor-borda);
+    border-radius: 13px;
+    background: var(--cor-superficie);
+    color: var(--cor-texto);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .14);
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+
+.botao-menu-admin:hover {
+    transform: translateY(-1px);
+    border-color: var(--cor-borda-forte);
+}
+
+.botao-menu-admin span {
+    display: block;
+    width: 19px;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+    transition: transform .18s ease, opacity .18s ease;
+}
+
+#painel-admin.menu-admin-aberto .botao-menu-admin {
+    left: min(232px, calc(86vw - 58px));
+    border-color: rgba(255, 255, 255, .12);
+    background: var(--cor-sidebar, #121214);
+    color: #fff;
+}
+
+#painel-admin.menu-admin-aberto .botao-menu-admin span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+}
+
+#painel-admin.menu-admin-aberto .botao-menu-admin span:nth-child(2) {
+    opacity: 0;
+}
+
+#painel-admin.menu-admin-aberto .botao-menu-admin span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+}
+
+.fundo-menu-admin {
+    position: fixed;
+    z-index: 10010;
+    inset: 0;
+    background: rgba(0, 0, 0, .46);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    backdrop-filter: blur(2px);
+    transition: opacity .2s ease, visibility .2s ease;
+}
+
+#painel-admin.menu-admin-aberto .fundo-menu-admin {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+body.menu-admin-travado {
+    overflow: hidden;
+}
+
+/* Libera de fato a largura da agenda e das outras pÃ¡ginas. */
+#painel-admin .pagina-admin {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* Em telas menores, substitui as regras antigas que transformavam a sidebar em barra horizontal. */
+@media (max-width: 720px) {
+    #painel-admin {
+        padding-top: 0 !important;
+    }
+
+    #painel-admin > .sidebar,
+    #painel-admin > .admin-sidebar {
+        top: 0 !important;
+        right: auto !important;
+        bottom: 0 !important;
+        width: min(290px, 86vw) !important;
+        min-height: 100vh !important;
+        max-height: 100vh !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        padding: 26px 16px 22px !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-logo,
+    #painel-admin > .admin-sidebar .admin-logo {
+        display: flex !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-logo-texto,
+    #painel-admin > .admin-sidebar .admin-logo > div:last-child {
+        display: block !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-menu,
+    #painel-admin > .admin-sidebar .admin-menu {
+        flex-direction: column !important;
+        gap: 7px !important;
+    }
+
+    #painel-admin > .sidebar .admin-menu-item,
+    #painel-admin > .admin-sidebar .admin-menu-item,
+    #painel-admin > .sidebar .sidebar-menu a {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-rodape,
+    #painel-admin > .admin-sidebar .sidebar-rodape {
+        display: flex !important;
+    }
+
+    .botao-menu-admin {
+        top: 12px;
+        left: 12px;
+        width: 43px;
+        height: 43px;
+    }
+
+    #painel-admin.menu-admin-aberto .botao-menu-admin {
+        left: min(232px, calc(86vw - 55px));
+    }
+}
+
+
+/* =========================================================
+   AGENDA â€” MAIS ESPAÃ‡O PARA PROFISSIONAIS
+   Data e navegaÃ§Ã£o ficam no rodapÃ©; profissionais ficam no topo.
+========================================================= */
+#pagina-agenda .agenda-topo-compacto {
+    margin-bottom: 12px !important;
+    padding-bottom: 0 !important;
+}
+
+#pagina-agenda .agenda-topo-compacto > div:first-child p {
+    display: none !important;
+}
+
+#pagina-agenda .agenda-topo-compacto > div:first-child h1 {
+    margin-bottom: 0 !important;
+}
+
+#pagina-agenda .agenda-controles-rodape {
+    margin-top: 16px !important;
+    margin-bottom: 0 !important;
+    order: 99;
+}
+
+#pagina-agenda .agenda-cabecalho {
+    align-items: center !important;
+    gap: 14px !important;
+    padding: 12px 14px !important;
+}
+
+#pagina-agenda .agenda-cabecalho > div:not(.seletor-profissional-agenda),
+#pagina-agenda .agenda-legenda {
+    flex: 0 0 auto;
+}
+
+#pagina-agenda .seletor-profissional-agenda {
+    order: -1;
+    flex: 1 1 420px;
+    max-width: 620px !important;
+    margin: 0 !important;
+}
+
+#pagina-agenda .seletor-profissional-agenda label {
+    margin-bottom: 5px !important;
+}
+
+#pagina-agenda .seletor-profissional-agenda select {
+    min-height: 42px !important;
+    font-size: 14px !important;
+}
+
+#pagina-agenda .agenda-layout {
+    margin-top: 0 !important;
+}
+
+@media (max-width: 720px) {
+    #pagina-agenda .agenda-topo-compacto {
+        margin-bottom: 8px !important;
+    }
+
+    #pagina-agenda .agenda-cabecalho {
+        align-items: stretch !important;
+    }
+
+    #pagina-agenda .seletor-profissional-agenda {
+        flex-basis: 100%;
+        max-width: none !important;
+    }
+
+    #pagina-agenda .agenda-controles-rodape {
+        margin-top: 12px !important;
+    }
+}
+
+
+/* =========================================================
+   AGENDA â€” RESUMO E HORARIO DO DIA NO FINAL
+   Remove definitivamente a coluna lateral da agenda.
+========================================================= */
+#pagina-agenda .agenda-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    gap: 16px !important;
+}
+
+#pagina-agenda .agenda-principal {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+#pagina-agenda .agenda-lateral {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    margin-top: 0 !important;
+}
+
+#pagina-agenda .agenda-lateral .card-admin {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+}
+
+@media (max-width: 760px) {
+    #pagina-agenda .agenda-lateral {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+
+/* =========================================================
+   MENU â€” NAO COBRIR O TITULO DA PAGINA
+   Reserva somente uma pequena faixa no topo para o botao.
+========================================================= */
+#painel-admin > .admin-main,
+#painel-admin > .admin-conteudo,
+.admin-main,
+.admin-conteudo {
+    padding-top: 76px !important;
+}
+
+.botao-menu-admin {
+    top: 16px !important;
+    left: 18px !important;
+}
+
+/* Quando aberto, o botao acompanha a lateral sem alterar o conteudo. */
+#painel-admin.menu-admin-aberto .botao-menu-admin {
+    left: min(232px, calc(86vw - 58px)) !important;
+}
+
+@media (max-width: 720px) {
+    #painel-admin > .admin-main,
+    #painel-admin > .admin-conteudo,
+    .admin-main,
+    .admin-conteudo {
+        padding-top: 68px !important;
+    }
+
+    .botao-menu-admin {
+        top: 12px !important;
+        left: 12px !important;
+    }
+}
+
+
+/* =========================================================
+   REVISAO VISUAL â€” TITULOS, SUBTITULOS, DARK MODE E FINANCEIRO
+========================================================= */
+.admin-topo h1,
+.admin-cabecalho h1,
+.clientes-header h1,
+.servicos-cabecalho h1,
+#pagina-visao-geral h1,
+#pagina-financeiro > .admin-topo h1 {
+    font-size: clamp(38px, 3.4vw, 50px) !important;
+    line-height: 1.02 !important;
+}
+
+.admin-topo p,
+.admin-cabecalho p,
+.clientes-header p,
+.servicos-cabecalho p {
+    font-size: 12.5px !important;
+    line-height: 1.5 !important;
+}
+
+body.tema-escuro #pagina-agenda .seletor-profissional-agenda select {
+    background: #24272d !important;
+    color: #f4f4f5 !important;
+    border-color: rgba(255,255,255,.18) !important;
+}
+
+body.tema-escuro #pagina-agenda .seletor-profissional-agenda select option {
+    background: #24272d !important;
+    color: #f4f4f5 !important;
+}
+
+body.tema-escuro #pagina-agenda .agenda-marcador-hora,
+body.tema-escuro #pagina-agenda .agenda-coluna-horas,
+body.tema-escuro #pagina-agenda .agenda-equipe-horas,
+body.tema-escuro #pagina-agenda .evento-visual-horario {
+    color: #e8e8ea !important;
+    opacity: 1 !important;
+}
+
+body.tema-escuro #pagina-agenda .agenda-linha-hora {
+    border-color: rgba(255,255,255,.14) !important;
+}
+
+body.tema-escuro #pagina-agenda .agenda-linha-meia-hora {
+    border-color: rgba(255,255,255,.07) !important;
+}
+
+.financeiro-resumo {
+    display: block !important;
+}
+
+.financeiro-grafico-card {
+    padding: 24px !important;
+    min-height: 360px;
+}
+
+.financeiro-grafico-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.financeiro-grafico-topo h2 {
+    margin: 5px 0 0;
+    font-size: 20px;
+}
+
+.financeiro-grafico-topo p {
+    margin: 6px 0 0;
+    color: var(--cor-texto-2);
+    font-size: 12px;
+}
+
+.financeiro-grafico-wrap {
+    position: relative;
+    width: 100%;
+    height: 280px;
+}
+
+#financeiro-grafico {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.financeiro-metricas-ocultas {
+    display: none !important;
+}
+
+
+/* =========================================================
+   AJUSTE DE TITULOS â€” MAIS PROPORCIONAL
+========================================================= */
+.admin-topo h1,
+.admin-cabecalho h1,
+.clientes-header h1,
+.servicos-cabecalho h1,
+#pagina-visao-geral h1,
+#pagina-financeiro > .admin-topo h1 {
+    font-size: clamp(28px, 2.3vw, 34px) !important;
+    line-height: 1.08 !important;
+}
+
+.admin-topo p,
+.admin-cabecalho p,
+.clientes-header p,
+.servicos-cabecalho p {
+    font-size: 12px !important;
+}
+
+/* =========================================================
+   FINANCEIRO â€” DASHBOARD ANALITICO
+========================================================= */
+#pagina-financeiro .financeiro-grafico-card {
+    min-height: 0 !important;
+    padding: 22px !important;
+}
+
+.financeiro-dashboard {
+    display: grid;
+    gap: 16px;
+}
+
+.financeiro-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.financeiro-kpi {
+    border: 1px solid var(--cor-borda);
+    border-radius: 16px;
+    padding: 16px;
+    background: var(--cor-superficie);
+    min-width: 0;
+}
+
+.financeiro-kpi small {
+    display: block;
+    color: var(--cor-texto-2);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.financeiro-kpi strong {
+    display: block;
+    font-size: clamp(19px, 2vw, 28px);
+    line-height: 1.1;
+    color: var(--cor-texto);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.financeiro-kpi span {
+    display: block;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--cor-texto-2);
+}
+
+.financeiro-kpi .positivo {
+    color: #278554 !important;
+}
+
+.financeiro-kpi .negativo {
+    color: #b34b4b !important;
+}
+
+.financeiro-grade-analitica {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(280px, .9fr);
+    gap: 16px;
+}
+
+.financeiro-painel {
+    border: 1px solid var(--cor-borda);
+    border-radius: 18px;
+    padding: 18px;
+    background: var(--cor-superficie);
+    min-width: 0;
+}
+
+.financeiro-painel header {
+    margin-bottom: 14px;
+}
+
+.financeiro-painel header strong {
+    display: block;
+    font-size: 15px;
+    color: var(--cor-texto);
+}
+
+.financeiro-painel header span {
+    display: block;
+    font-size: 11px;
+    color: var(--cor-texto-2);
+    margin-top: 4px;
+}
+
+.financeiro-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 250px;
+}
+
+.financeiro-canvas-wrap.menor {
+    height: 220px;
+}
+
+.financeiro-canvas-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.financeiro-servicos-lista {
+    display: grid;
+    gap: 12px;
+}
+
+.financeiro-servico-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    align-items: center;
+}
+
+.financeiro-servico-item strong {
+    font-size: 12px;
+    color: var(--cor-texto);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.financeiro-servico-item span {
+    font-size: 11px;
+    color: var(--cor-texto-2);
+}
+
+.financeiro-servico-barra {
+    grid-column: 1 / -1;
+    height: 7px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--cor-borda) 75%, transparent);
+}
+
+.financeiro-servico-barra > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--cor-texto);
+}
+
+.financeiro-insight {
+    border-top: 1px solid var(--cor-borda);
+    margin-top: 14px;
+    padding-top: 12px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--cor-texto-2);
+}
+
+body.tema-escuro .financeiro-kpi,
+body.tema-escuro .financeiro-painel {
+    background: #202329 !important;
+    border-color: rgba(255,255,255,.10) !important;
+}
+
+@media (max-width: 1050px) {
+    .financeiro-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .financeiro-grade-analitica {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 620px) {
+    .financeiro-kpis {
+        grid-template-columns: 1fr;
+    }
+
+    .financeiro-kpi strong {
+        white-space: normal;
+    }
+}
+
+
+/* =========================================================
+   FINANCEIRO â€” CONSULTA POR PERIODO E PROFISSIONAL
+========================================================= */
+.financeiro-consulta {
+    display: grid;
+    grid-template-columns: 160px 160px minmax(210px, 1fr) auto auto;
+    gap: 10px;
+    align-items: end;
+    padding: 14px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 16px;
+    background: var(--cor-superficie);
+}
+
+.financeiro-consulta-campo {
+    min-width: 0;
+}
+
+.financeiro-consulta-campo label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--cor-texto-2);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.financeiro-consulta input,
+.financeiro-consulta select {
+    width: 100%;
+    height: 42px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 11px;
+    padding: 0 11px;
+    background: var(--cor-superficie);
+    color: var(--cor-texto);
+    font: inherit;
+    font-size: 12px;
+}
+
+.financeiro-consulta button {
+    min-height: 42px;
+    white-space: nowrap;
+}
+
+.financeiro-periodo-resumo {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    min-height: 0;
+}
+
+.financeiro-periodo-resumo:empty {
+    display: none;
+}
+
+.financeiro-periodo-resumo strong {
+    font-size: 14px;
+    color: var(--cor-texto);
+}
+
+.financeiro-periodo-resumo span {
+    font-size: 11px;
+    color: var(--cor-texto-2);
+}
+
+body.tema-escuro .financeiro-consulta,
+body.tema-escuro .financeiro-consulta input,
+body.tema-escuro .financeiro-consulta select {
+    background: #202329 !important;
+    border-color: rgba(255,255,255,.12) !important;
+    color: #f4f4f5 !important;
+}
+
+body.tema-escuro .financeiro-consulta select option {
+    background: #202329 !important;
+    color: #f4f4f5 !important;
+}
+
+@media (max-width: 1100px) {
+    .financeiro-consulta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .financeiro-consulta-profissional {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 620px) {
+    .financeiro-consulta {
+        grid-template-columns: 1fr;
+    }
+
+    .financeiro-consulta-profissional {
+        grid-column: auto;
+    }
+}
+
+
+/* ===== BLOQUEIO DE ASSINATURA / RECURSOS ===== */
+.pagina-admin { position: relative; }
+.assinatura-expirada .pagina-admin:not(#pagina-planos) > *:not(.bloqueio-assinatura-expirada) {
+    filter: blur(5px); opacity: .48; pointer-events: none; user-select: none;
+}
+.bloqueio-assinatura-expirada { position: absolute; inset: 0; z-index: 80; display: grid; place-items: start center; padding: 110px 24px 40px; background: rgba(15,23,42,.18); backdrop-filter: blur(2px); }
+.bloqueio-assinatura-card { width: min(520px,92%); background: var(--card-bg,#fff); border: 1px solid rgba(148,163,184,.3); border-radius: 22px; padding: 28px; text-align: center; box-shadow: 0 24px 70px rgba(15,23,42,.22); }
+.bloqueio-assinatura-card strong { display:block; font-size: 22px; margin-bottom: 8px; }
+.bloqueio-assinatura-card p { margin: 0 0 18px; opacity: .75; line-height: 1.55; }
+.recurso-plano-bloqueado { position: relative !important; }
+.recurso-plano-bloqueado > * { filter: blur(3px); opacity: .42; pointer-events:none !important; }
+.aviso-recurso-plano { position:absolute; inset:0; z-index:10; display:grid; place-items:center; padding:20px; text-align:center; }
+.aviso-recurso-plano > div { background:var(--card-bg,#fff); border:1px solid rgba(148,163,184,.28); border-radius:16px; padding:16px 18px; box-shadow:0 12px 32px rgba(15,23,42,.14); }
+
+/* =========================================================
+   BLOQUEIO DE ASSINATURA / TESTE GRATIS EXPIRADO
+   ========================================================= */
+
+.pagina-admin {
+    position: relative;
+}
+
+.bloqueio-assinatura-expirada {
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 520px;
+    padding: 32px;
+
+    border-radius: inherit;
+
+    background: rgba(245, 247, 250, 0.72);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+
+
+/* Card central */
+
+.bloqueio-assinatura-card {
+    width: min(440px, 100%);
+
+    padding: 34px 30px;
+
+    text-align: center;
+
+    background: #ffffff;
+
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 20px;
+
+    box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.14);
+}
+
+
+/* Titulo */
+
+.bloqueio-assinatura-card strong {
+    display: block;
+
+    margin-bottom: 12px;
+
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.25;
+
+    color: #1f2937;
+}
+
+
+/* Texto */
+
+.bloqueio-assinatura-card p {
+    margin: 0 0 24px;
+
+    font-size: 14px;
+    line-height: 1.6;
+
+    color: #6b7280;
+}
+
+
+/* Botao */
+
+.bloqueio-assinatura-card
+.botao-principal-admin {
+    min-height: 44px;
+
+    padding: 11px 22px;
+
+    border: 0;
+    border-radius: 10px;
+
+    cursor: pointer;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* Impede interacao com o conteudo bloqueado */
+
+body.assinatura-expirada
+.pagina-admin:not(#pagina-planos)
+> *:not(.bloqueio-assinatura-expirada) {
+    pointer-events: none;
+    user-select: none;
+}
+
+
+/* A pagina de planos continua totalmente liberada */
+
+body.assinatura-expirada
+#pagina-planos {
+    pointer-events: auto;
+    filter: none;
+}
+
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+body.dark-mode
+.bloqueio-assinatura-expirada,
+[data-theme="dark"]
+.bloqueio-assinatura-expirada {
+    background: rgba(15, 23, 42, 0.72);
+}
+
+
+body.dark-mode
+.bloqueio-assinatura-card,
+[data-theme="dark"]
+.bloqueio-assinatura-card {
+    background: #111827;
+
+    border-color:
+        rgba(255, 255, 255, 0.08);
+
+    box-shadow:
+        0 18px 55px rgba(0, 0, 0, 0.42);
+}
+
+
+body.dark-mode
+.bloqueio-assinatura-card strong,
+[data-theme="dark"]
+.bloqueio-assinatura-card strong {
+    color: #f9fafb;
+}
+
+
+body.dark-mode
+.bloqueio-assinatura-card p,
+[data-theme="dark"]
+.bloqueio-assinatura-card p {
+    color: #9ca3af;
+}
+
+
+/* =========================================================
+   CELULAR
+   ========================================================= */
+
+@media (max-width: 640px) {
+
+    .bloqueio-assinatura-expirada {
+        min-height: 430px;
+        padding: 20px;
+    }
+
+    .bloqueio-assinatura-card {
+        padding: 28px 22px;
+        border-radius: 16px;
+    }
+
+    .bloqueio-assinatura-card strong {
+        font-size: 20px;
+    }
+
+}
+
+
+/* =========================================================
+   BARBER SAAS — REDESIGN PREMIUM
+   Camada visual final — preserva estrutura e funcionalidades
+   ========================================================= */
+
+:root {
+    --cor-fundo: #f4f5f7;
+    --cor-superficie: #ffffff;
+    --cor-superficie-2: #f8f9fb;
+    --cor-superficie-3: #eef0f3;
+
+    --cor-texto: #17191e;
+    --cor-texto-2: #666b75;
+    --cor-texto-3: #969ba5;
+
+    --cor-borda: #e7e8eb;
+    --cor-borda-forte: #d9dce1;
+
+    --cor-sidebar: #0d0e11;
+    --cor-sidebar-2: #17181c;
+    --cor-sidebar-texto: #ffffff;
+    --cor-sidebar-muted: #777d87;
+
+    --cor-destaque: #e21c2a;
+    --cor-destaque-hover: #c91521;
+    --cor-destaque-suave: rgba(226, 28, 42, .08);
+
+    --raio-xs: 8px;
+    --raio-sm: 11px;
+    --raio-md: 16px;
+    --raio-lg: 20px;
+    --raio-xl: 24px;
+
+    --sombra-card: 0 1px 2px rgba(17, 24, 39, .025),
+                   0 8px 28px rgba(17, 24, 39, .045);
+    --sombra-hover: 0 14px 38px rgba(17, 24, 39, .09);
+
+    --sidebar-largura: 238px;
+    --conteudo-max: 1480px;
+}
+
+html,
+body {
+    background: var(--cor-fundo);
+}
+
+body {
+    font-size: 13px;
+    letter-spacing: -.01em;
+}
+
+/* ---------- LAYOUT ---------- */
+
+#painel-admin {
+    padding-left: var(--sidebar-largura);
+    background:
+        radial-gradient(circle at 82% -15%, rgba(226,28,42,.035), transparent 27rem),
+        var(--cor-fundo);
+}
+
+.admin-conteudo,
+.admin-main {
+    padding: 34px 42px 56px !important;
+}
+
+.pagina-admin {
+    max-width: var(--conteudo-max);
+}
+
+/* ---------- SIDEBAR PREMIUM ---------- */
+
+.admin-sidebar,
+.sidebar {
+    width: var(--sidebar-largura);
+    padding: 24px 14px 18px;
+    background:
+        linear-gradient(180deg, #0d0e11 0%, #111216 58%, #0b0c0f 100%);
+    border-right: 1px solid rgba(255,255,255,.045);
+    box-shadow: 12px 0 35px rgba(0,0,0,.035);
+}
+
+.admin-logo,
+.sidebar-logo {
+    min-height: 50px;
+    margin: 0 8px 30px;
+    gap: 11px;
+}
+
+.admin-logo-marca,
+.logo-simbolo {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #ef2534, #c90e1b);
+    box-shadow: 0 9px 24px rgba(226,28,42,.24);
+}
+
+.admin-logo strong,
+.sidebar-logo strong {
+    font-size: 12px;
+    letter-spacing: .45px;
+}
+
+.admin-logo span,
+.sidebar-logo span {
+    color: #686e78;
+    font-size: 7.5px;
+    letter-spacing: 1.4px;
+}
+
+.admin-menu,
+.sidebar-menu {
+    gap: 4px;
+}
+
+.admin-menu-item,
+.sidebar-menu a {
+    min-height: 42px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: #858b95;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-menu-item:hover,
+.sidebar-menu a:hover {
+    background: rgba(255,255,255,.045);
+    color: #f5f5f6;
+}
+
+.admin-menu-item.ativo,
+.sidebar-menu a.ativo {
+    background: linear-gradient(90deg, rgba(226,28,42,.13), rgba(255,255,255,.035));
+    border-color: rgba(226,28,42,.10);
+    color: #fff;
+}
+
+.admin-menu-item.ativo::before,
+.sidebar-menu a.ativo::before {
+    top: 9px;
+    bottom: 9px;
+    left: -2px;
+    width: 3px;
+    background: #ef2332;
+    box-shadow: 0 0 12px rgba(239,35,50,.45);
+}
+
+/* ---------- CABEÇALHOS ---------- */
+
+.admin-topo,
+.admin-cabecalho,
+.clientes-header,
+.servicos-cabecalho {
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.admin-etiqueta,
+.admin-subtitulo,
+.admin-eyebrow,
+.card-admin-etiqueta {
+    color: var(--cor-destaque);
+    font-size: 9px;
+    letter-spacing: 1.45px;
+}
+
+.admin-topo h1,
+.admin-cabecalho h1,
+.clientes-header h1,
+.servicos-cabecalho h1,
+#pagina-visao-geral h1,
+#pagina-financeiro > .admin-topo h1 {
+    margin-top: 5px;
+    font-size: clamp(28px, 2.5vw, 36px) !important;
+    line-height: 1.08;
+    letter-spacing: -1.25px;
+    font-weight: 750;
+}
+
+.admin-topo p,
+.admin-cabecalho p,
+.clientes-header p,
+.servicos-cabecalho p {
+    margin-top: 5px;
+    color: #777c85;
+    font-size: 12px !important;
+    line-height: 1.55;
+}
+
+/* ---------- CARDS ---------- */
+
+.card-admin,
+.agenda-principal,
+.agenda-controles,
+.card-expediente-config,
+.servicos-painel,
+.servico-resumo-card,
+.clientes-painel,
+.cliente-resumo-card,
+.financeiro-card,
+.financeiro-historico,
+.financeiro-consulta,
+.financeiro-grade-analitica > *,
+.plano-card,
+.card-plano {
+    border-color: var(--cor-borda) !important;
+    background: rgba(255,255,255,.96);
+    box-shadow: var(--sombra-card);
+}
+
+.card-admin,
+.agenda-principal,
+.card-expediente-config,
+.servicos-painel,
+.clientes-painel,
+.financeiro-historico {
+    border-radius: 18px !important;
+}
+
+.card-admin {
+    padding: 20px;
+}
+
+.card-admin:hover,
+.cliente-resumo-card:hover,
+.servico-resumo-card:hover,
+.financeiro-card:hover {
+    border-color: #dddfe4 !important;
+    box-shadow: var(--sombra-hover);
+}
+
+/* ---------- BOTÕES ---------- */
+
+.botao-principal-admin,
+.botao-novo-servico,
+.botao-salvar-expediente,
+#form-expediente > button[type="submit"] {
+    min-height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #ed2533, #d81523);
+    box-shadow: 0 7px 18px rgba(226,28,42,.16);
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.botao-principal-admin:hover,
+.botao-novo-servico:hover,
+.botao-salvar-expediente:hover,
+#form-expediente > button[type="submit"]:hover {
+    background: linear-gradient(180deg, #df1b29, #c9121f);
+    box-shadow: 0 9px 22px rgba(226,28,42,.21);
+}
+
+.botao-secundario-admin {
+    min-height: 42px;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 11px;
+}
+
+/* ---------- CAMPOS ---------- */
+
+input,
+select,
+textarea {
+    border-color: var(--cor-borda) !important;
+}
+
+#data-agenda-admin,
+.clientes-painel-topo input,
+.servicos-busca input,
+.campo-horario input,
+.expediente-horarios input,
+.financeiro-consulta input,
+.financeiro-consulta select {
+    background: #fafbfc;
+    border-radius: 10px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: rgba(226,28,42,.55) !important;
+    box-shadow: 0 0 0 3px rgba(226,28,42,.065) !important;
+}
+
+/* ---------- VISÃO GERAL ---------- */
+
+#pagina-visao-geral .dashboard-resumo,
+#pagina-visao-geral .dashboard-metricas,
+#pagina-visao-geral .visao-geral-resumo,
+#pagina-visao-geral .resumo-dashboard {
+    gap: 12px;
+}
+
+#pagina-visao-geral .dashboard-card,
+#pagina-visao-geral .card-dashboard,
+#pagina-visao-geral .visao-geral-card {
+    min-height: 116px;
+    padding: 18px;
+    border-radius: 15px;
+    border-color: var(--cor-borda);
+    box-shadow: var(--sombra-card);
+}
+
+.dashboard-atendimento {
+    min-height: 56px;
+    background: #fafbfc;
+    border-radius: 11px;
+}
+
+/* ---------- AGENDA ---------- */
+
+.agenda-controles {
+    min-height: 66px;
+    padding: 12px 14px;
+    border-radius: 15px;
+}
+
+.agenda-principal {
+    padding: 20px;
+}
+
+.evento-agenda-visual.agendamento {
+    border-left-color: #25272d;
+    background: #fafbfc;
+}
+
+.evento-agenda-visual.bloqueio {
+    border-left-color: var(--cor-destaque);
+    background: rgba(226,28,42,.055);
+}
+
+.agenda-linha-hora {
+    background: #e7e9ed;
+}
+
+.agenda-linha-meia-hora {
+    border-color: #eceef1;
+}
+
+/* ---------- CLIENTES / SERVIÇOS ---------- */
+
+.cliente-resumo-card,
+.servico-resumo-card {
+    min-height: 102px;
+    padding: 18px;
+    border-radius: 15px;
+}
+
+.cliente-resumo-card strong,
+.servico-resumo-card strong {
+    font-size: 25px;
+    letter-spacing: -.65px;
+}
+
+.clientes-painel,
+.servicos-painel {
+    padding: 20px;
+}
+
+.clientes-tabela tbody tr:hover {
+    background: #fafbfc;
+}
+
+.cliente-avatar {
+    background: rgba(226,28,42,.075);
+}
+
+.servico-admin-card,
+.expediente-dia-item,
+.dia-expediente,
+.financeiro-movimentacao {
+    background: #fafbfc;
+    border-color: #e8e9ec;
+}
+
+/* ---------- FINANCEIRO ---------- */
+
+.financeiro-resumo {
+    gap: 12px;
+}
+
+.financeiro-card {
+    min-height: 132px;
+    padding: 18px;
+    border-radius: 15px;
+}
+
+.financeiro-card > strong {
+    font-size: clamp(20px, 1.8vw, 27px);
+}
+
+.financeiro-historico {
+    padding: 20px;
+}
+
+.financeiro-grade-analitica {
+    gap: 14px !important;
+}
+
+/* ---------- PLANOS ---------- */
+
+#pagina-planos .plano-card,
+#pagina-planos .card-plano,
+#pagina-planos [class*="plano"][class*="card"] {
+    border-radius: 18px !important;
+}
+
+#pagina-planos .plano-atual,
+#pagina-planos [class*="atual"] {
+    border-color: rgba(226,28,42,.55) !important;
+    box-shadow: 0 0 0 1px rgba(226,28,42,.08), var(--sombra-card);
+}
+
+/* ---------- MODAIS ---------- */
+
+.modal-overlay,
+.modal-admin {
+    background: rgba(7,8,10,.66);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-card,
+.modal-admin-conteudo {
+    border-radius: 18px;
+    border-color: rgba(255,255,255,.08);
+    box-shadow: 0 30px 90px rgba(0,0,0,.25);
+}
+
+/* ---------- BLOQUEIO PREMIUM DE RECURSO ---------- */
+
+.recurso-plano-bloqueado {
+    position: relative;
+    overflow: hidden;
+    min-height: 230px;
+}
+
+.recurso-plano-bloqueado > *:not(.aviso-recurso-plano) {
+    filter: blur(5px) saturate(.7);
+    opacity: .34;
+    pointer-events: none !important;
+    user-select: none;
+}
+
+.aviso-recurso-plano {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(244,245,247,.18), rgba(244,245,247,.56));
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(1.5px);
+}
+
+.aviso-recurso-plano > div {
+    width: min(390px, 100%);
+    padding: 24px 25px;
+    border: 1px solid rgba(17,24,39,.075);
+    border-radius: 17px;
+    background: rgba(255,255,255,.96);
+    box-shadow: 0 18px 48px rgba(17,24,39,.13);
+}
+
+.aviso-recurso-plano strong,
+.aviso-recurso-plano h3 {
+    display: block;
+    margin-bottom: 8px;
+    color: #181a1f;
+    font-size: 17px;
+    line-height: 1.25;
+}
+
+.aviso-recurso-plano p {
+    margin: 0 auto 17px;
+    max-width: 330px;
+    color: #737883;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* ---------- TESTE EXPIRADO ---------- */
+
+.bloqueio-assinatura-expirada {
+    z-index: 999 !important;
+    padding: 80px 28px 40px !important;
+    background: rgba(244,245,247,.56) !important;
+    backdrop-filter: blur(7px) saturate(.75) !important;
+    -webkit-backdrop-filter: blur(7px) saturate(.75) !important;
+}
+
+.bloqueio-assinatura-card {
+    width: min(420px, 100%) !important;
+    padding: 30px 28px !important;
+    border: 1px solid rgba(17,24,39,.08) !important;
+    border-radius: 18px !important;
+    background: rgba(255,255,255,.97) !important;
+    box-shadow: 0 22px 60px rgba(17,24,39,.15) !important;
+}
+
+.bloqueio-assinatura-card strong {
+    margin-bottom: 9px !important;
+    color: #181a1f !important;
+    font-size: 20px !important;
+}
+
+.bloqueio-assinatura-card p {
+    margin-bottom: 20px !important;
+    color: #747984 !important;
+    font-size: 12px !important;
+}
+
+/* ---------- DARK MODE ---------- */
+
+body.dark-mode,
+[data-theme="dark"] {
+    --cor-fundo: #0e0f12;
+    --cor-superficie: #15171b;
+    --cor-superficie-2: #191b20;
+    --cor-superficie-3: #202228;
+
+    --cor-texto: #f4f5f7;
+    --cor-texto-2: #a7abb4;
+    --cor-texto-3: #727781;
+
+    --cor-borda: #272a31;
+    --cor-borda-forte: #343841;
+
+    --sombra-card: 0 10px 30px rgba(0,0,0,.16);
+    --sombra-hover: 0 16px 40px rgba(0,0,0,.25);
+}
+
+body.dark-mode #painel-admin,
+[data-theme="dark"] #painel-admin {
+    background:
+        radial-gradient(circle at 82% -15%, rgba(226,28,42,.055), transparent 28rem),
+        var(--cor-fundo);
+}
+
+body.dark-mode .card-admin,
+body.dark-mode .agenda-principal,
+body.dark-mode .agenda-controles,
+body.dark-mode .card-expediente-config,
+body.dark-mode .servicos-painel,
+body.dark-mode .servico-resumo-card,
+body.dark-mode .clientes-painel,
+body.dark-mode .cliente-resumo-card,
+body.dark-mode .financeiro-card,
+body.dark-mode .financeiro-historico,
+[data-theme="dark"] .card-admin,
+[data-theme="dark"] .agenda-principal,
+[data-theme="dark"] .agenda-controles,
+[data-theme="dark"] .card-expediente-config,
+[data-theme="dark"] .servicos-painel,
+[data-theme="dark"] .servico-resumo-card,
+[data-theme="dark"] .clientes-painel,
+[data-theme="dark"] .cliente-resumo-card,
+[data-theme="dark"] .financeiro-card,
+[data-theme="dark"] .financeiro-historico {
+    background: #15171b;
+    border-color: #272a31 !important;
+}
+
+body.dark-mode .dashboard-atendimento,
+body.dark-mode .servico-admin-card,
+body.dark-mode .expediente-dia-item,
+body.dark-mode .dia-expediente,
+body.dark-mode .financeiro-movimentacao,
+[data-theme="dark"] .dashboard-atendimento,
+[data-theme="dark"] .servico-admin-card,
+[data-theme="dark"] .expediente-dia-item,
+[data-theme="dark"] .dia-expediente,
+[data-theme="dark"] .financeiro-movimentacao {
+    background: #191b20;
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea,
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+    background: #191b20 !important;
+    color: #f4f5f7 !important;
+    border-color: #2b2e35 !important;
+}
+
+body.dark-mode .aviso-recurso-plano,
+[data-theme="dark"] .aviso-recurso-plano {
+    background: linear-gradient(180deg, rgba(14,15,18,.20), rgba(14,15,18,.60));
+}
+
+body.dark-mode .aviso-recurso-plano > div,
+[data-theme="dark"] .aviso-recurso-plano > div,
+body.dark-mode .bloqueio-assinatura-card,
+[data-theme="dark"] .bloqueio-assinatura-card {
+    background: rgba(21,23,27,.97) !important;
+    border-color: rgba(255,255,255,.07) !important;
+    box-shadow: 0 22px 60px rgba(0,0,0,.38) !important;
+}
+
+body.dark-mode .aviso-recurso-plano strong,
+body.dark-mode .aviso-recurso-plano h3,
+body.dark-mode .bloqueio-assinatura-card strong,
+[data-theme="dark"] .aviso-recurso-plano strong,
+[data-theme="dark"] .aviso-recurso-plano h3,
+[data-theme="dark"] .bloqueio-assinatura-card strong {
+    color: #f5f6f7 !important;
+}
+
+body.dark-mode .aviso-recurso-plano p,
+body.dark-mode .bloqueio-assinatura-card p,
+[data-theme="dark"] .aviso-recurso-plano p,
+[data-theme="dark"] .bloqueio-assinatura-card p {
+    color: #9ca1ab !important;
+}
+
+/* ---------- RESPONSIVO ---------- */
+
+@media (max-width: 1100px) {
+    .admin-conteudo,
+    .admin-main {
+        padding-left: 28px !important;
+        padding-right: 28px !important;
+    }
+}
+
+@media (max-width: 820px) {
+    #painel-admin {
+        padding-left: 0;
+    }
+
+    .admin-conteudo,
+    .admin-main {
+        padding: 76px 18px 42px !important;
+    }
+
+    .admin-topo,
+    .admin-cabecalho,
+    .clientes-header,
+    .servicos-cabecalho {
+        align-items: flex-start;
+    }
+
+    .admin-topo h1,
+    .admin-cabecalho h1,
+    .clientes-header h1,
+    .servicos-cabecalho h1,
+    #pagina-visao-geral h1,
+    #pagina-financeiro > .admin-topo h1 {
+        font-size: 28px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-conteudo,
+    .admin-main {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+
+    .card-admin,
+    .agenda-principal,
+    .clientes-painel,
+    .servicos-painel,
+    .financeiro-historico {
+        border-radius: 15px !important;
+    }
+
+    .bloqueio-assinatura-expirada {
+        padding: 58px 16px 24px !important;
+    }
+
+    .bloqueio-assinatura-card {
+        padding: 25px 21px !important;
+    }
+}
+
+
+/* =========================================================
+   CORREÇÃO FINAL — FINANCEIRO TRIAL / VISUAL DO EXEMPLO
+   Mantém KPIs básicos livres e bloqueia somente recursos avançados.
+   ========================================================= */
+
+/* Corrige o seletor genérico anterior que estava pintando o overlay de branco */
+.financeiro-grade-analitica > .financeiro-bloqueio-avancado {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* O projeto usa .tema-escuro; aplica o novo visual também nessa classe */
+body.tema-escuro {
+    --cor-fundo: #0d0e11;
+    --cor-superficie: #17191d;
+    --cor-superficie-2: #1c1f24;
+    --cor-superficie-3: #22252b;
+    --cor-texto: #f4f5f7;
+    --cor-texto-2: #a4a8b1;
+    --cor-texto-3: #737883;
+    --cor-borda: #2a2d34;
+    --cor-borda-forte: #373b44;
+    --cor-destaque: #e21c2a;
+    --cor-destaque-hover: #c91521;
+    --cor-destaque-suave: rgba(226, 28, 42, .10);
+    --sombra-card: 0 10px 30px rgba(0,0,0,.17);
+    --sombra-hover: 0 16px 42px rgba(0,0,0,.25);
+}
+
+body.tema-escuro,
+body.tema-escuro #painel-admin {
+    background:
+        radial-gradient(circle at 80% -12%, rgba(226,28,42,.055), transparent 29rem),
+        #0d0e11 !important;
+}
+
+body.tema-escuro .card-admin,
+body.tema-escuro .agenda-principal,
+body.tema-escuro .agenda-controles,
+body.tema-escuro .card-expediente-config,
+body.tema-escuro .servicos-painel,
+body.tema-escuro .clientes-painel,
+body.tema-escuro .financeiro-historico,
+body.tema-escuro .financeiro-grafico-card,
+body.tema-escuro .financeiro-dashboard,
+body.tema-escuro .financeiro-consulta,
+body.tema-escuro .financeiro-kpi,
+body.tema-escuro .financeiro-painel {
+    background: #17191d !important;
+    border-color: #2a2d34 !important;
+    color: #f4f5f7 !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,.14) !important;
+}
+
+body.tema-escuro .financeiro-consulta input,
+body.tema-escuro .financeiro-consulta select {
+    background: #1d2025 !important;
+    border-color: #31343b !important;
+    color: #f5f5f6 !important;
+}
+
+body.tema-escuro .financeiro-consulta select option {
+    background: #1d2025 !important;
+    color: #f5f5f6 !important;
+}
+
+/* Área avançada: mantém o conteúdo visível atrás, mas desfocado */
+.financeiro-trial-bloqueado .financeiro-consulta {
+    filter: blur(4px) saturate(.72) !important;
+    opacity: .43 !important;
+    pointer-events: none !important;
+    user-select: none !important;
+}
+
+.financeiro-trial-bloqueado .financeiro-grade-analitica {
+    position: relative !important;
+    min-height: 430px !important;
+    overflow: hidden !important;
+    border-radius: 18px !important;
+    background: transparent !important;
+}
+
+.financeiro-grade-bloqueada > .financeiro-painel {
+    filter: blur(5px) saturate(.65) !important;
+    opacity: .30 !important;
+    pointer-events: none !important;
+    user-select: none !important;
+}
+
+/* Remove completamente o "cartão preto" do aviso:
+   texto fica flutuando sobre o conteúdo, igual ao exemplo. */
+.financeiro-bloqueio-avancado {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 40 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 34px !important;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(13,14,17,.08) 0%,
+            rgba(13,14,17,.43) 42%,
+            rgba(13,14,17,.60) 100%
+        ) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(1px) !important;
+    -webkit-backdrop-filter: blur(1px) !important;
+    pointer-events: auto !important;
+}
+
+.financeiro-bloqueio-card {
+    width: min(520px, calc(100% - 24px)) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: center !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.financeiro-bloqueio-icone {
+    width: 52px !important;
+    height: 52px !important;
+    margin: 0 auto 16px !important;
+    display: grid !important;
+    place-items: center !important;
+    border: 1px solid rgba(255,255,255,.13) !important;
+    border-radius: 50% !important;
+    background: rgba(255,255,255,.08) !important;
+    color: #fff !important;
+    font-size: 22px !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,.20) !important;
+}
+
+.financeiro-bloqueio-etiqueta {
+    display: block !important;
+    margin-bottom: 8px !important;
+    color: #ef2635 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: .14em !important;
+    text-transform: uppercase !important;
+}
+
+.financeiro-bloqueio-card h3 {
+    margin: 0 0 10px !important;
+    color: #fff !important;
+    font-size: clamp(22px, 2vw, 27px) !important;
+    line-height: 1.15 !important;
+    letter-spacing: -.5px !important;
+}
+
+.financeiro-bloqueio-card p {
+    max-width: 500px !important;
+    margin: 0 auto 20px !important;
+    color: #c0c3ca !important;
+    font-size: 13px !important;
+    line-height: 1.62 !important;
+}
+
+/* Botão exatamente no padrão vermelho do primeiro exemplo */
+.financeiro-bloqueio-card .botao-primario,
+.financeiro-bloqueio-card [data-financeiro-ver-planos] {
+    min-width: 190px !important;
+    min-height: 46px !important;
+    padding: 0 24px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: linear-gradient(180deg, #ef2736, #d81725) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 10px 25px rgba(226,28,42,.28) !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+}
+
+.financeiro-bloqueio-card .botao-primario:hover,
+.financeiro-bloqueio-card [data-financeiro-ver-planos]:hover {
+    background: linear-gradient(180deg, #e21f2d, #c91421) !important;
+    transform: translateY(-1px) !important;
+}
+
+/* Evita que a grade analítica volte a herdar o fundo branco do redesign */
+body.tema-escuro .financeiro-grade-analitica > .financeiro-painel {
+    background: #17191d !important;
+    border-color: #2a2d34 !important;
+}
+
+/* Ajuste compacto como na referência */
+#pagina-financeiro .financeiro-dashboard {
+    gap: 16px !important;
+}
+
+#pagina-financeiro .financeiro-kpis {
+    gap: 12px !important;
+}
+
+#pagina-financeiro .financeiro-kpi {
+    min-height: 116px !important;
+    padding: 18px !important;
+    border-radius: 15px !important;
+}
+
+#pagina-financeiro .financeiro-kpi strong {
+    font-size: clamp(24px, 2vw, 30px) !important;
+}
+
+@media (max-width: 700px) {
+    .financeiro-bloqueio-avancado {
+        padding: 22px 16px !important;
+    }
+
+    .financeiro-bloqueio-card h3 {
+        font-size: 21px !important;
+    }
+
+    .financeiro-bloqueio-card p {
+        font-size: 12px !important;
+    }
+}
+
+
+/* =========================================================
+   FINANCEIRO TRIAL — AVISO SEM ROLAGEM / IGUAL À REFERÊNCIA
+   ========================================================= */
+
+/* O aviso fica preso à viewport enquanto o Financeiro está aberto,
+   por isso aparece imediatamente sem o usuário precisar rolar. */
+#pagina-financeiro.ativa .financeiro-bloqueio-avancado {
+    position: fixed !important;
+    z-index: 1200 !important;
+    inset: auto !important;
+    left: 50% !important;
+    top: 64% !important;
+    width: min(760px, calc(100vw - 48px)) !important;
+    height: auto !important;
+    padding: 0 !important;
+    transform: translate(-50%, -50%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none !important;
+}
+
+#pagina-financeiro.ativa .financeiro-bloqueio-card {
+    width: min(620px, 100%) !important;
+    padding: 22px 26px 24px !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: rgba(16, 17, 20, .82) !important;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .34) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    text-align: center !important;
+    pointer-events: auto !important;
+}
+
+#pagina-financeiro.ativa .financeiro-bloqueio-icone {
+    width: 48px !important;
+    height: 48px !important;
+    margin: 0 auto 12px !important;
+    border: 1px solid rgba(255,255,255,.13) !important;
+    border-radius: 50% !important;
+    background: rgba(255,255,255,.08) !important;
+    color: #fff !important;
+    font-size: 20px !important;
+}
+
+#pagina-financeiro.ativa .financeiro-bloqueio-etiqueta {
+    margin-bottom: 7px !important;
+    color: #ef2635 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: .14em !important;
+}
+
+#pagina-financeiro.ativa .financeiro-bloqueio-card h3 {
+    margin: 0 0 8px !important;
+    color: #fff !important;
+    font-size: clamp(22px, 2vw, 28px) !important;
+    line-height: 1.12 !important;
+}
+
+#pagina-financeiro.ativa .financeiro-bloqueio-card p {
+    max-width: 520px !important;
+    margin: 0 auto 16px !important;
+    color: #c4c7ce !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+
+#pagina-financeiro.ativa .financeiro-bloqueio-card [data-financeiro-ver-planos] {
+    min-width: 190px !important;
+    min-height: 46px !important;
+    padding: 0 26px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: linear-gradient(180deg, #ef2736, #d81725) !important;
+    color: #fff !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 10px 26px rgba(226, 28, 42, .30) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+/* A área avançada continua visível ao fundo e borrada, sem criar
+   uma placa branca nem exigir rolagem. */
+.financeiro-trial-bloqueado .financeiro-consulta {
+    filter: blur(4px) saturate(.72) !important;
+    opacity: .42 !important;
+    pointer-events: none !important;
+}
+
+.financeiro-grade-bloqueada > .financeiro-painel {
+    filter: blur(5px) saturate(.68) !important;
+    opacity: .30 !important;
+    pointer-events: none !important;
+}
+
+body.tema-escuro #pagina-financeiro .financeiro-grade-analitica,
+body.dark-mode #pagina-financeiro .financeiro-grade-analitica,
+[data-theme="dark"] #pagina-financeiro .financeiro-grade-analitica {
+    background: transparent !important;
+}
+
+@media (max-width: 820px) {
+    #pagina-financeiro.ativa .financeiro-bloqueio-avancado {
+        top: 60% !important;
+        width: calc(100vw - 28px) !important;
+    }
+
+    #pagina-financeiro.ativa .financeiro-bloqueio-card {
+        padding: 20px 18px 22px !important;
+    }
+}
+/* =========================================================
+   EASYGEND — DESIGN SYSTEM OFICIAL
+   Identidade dark premium + azul/violeta
+   ========================================================= */
+
+:root {
+    --easygend-azul: #36a3ff;
+    --easygend-azul-2: #5278ff;
+    --easygend-violeta: #7657ff;
+    --easygend-violeta-2: #9b5cff;
+    --easygend-gradiente: linear-gradient(135deg, var(--easygend-azul) 0%, var(--easygend-violeta) 58%, var(--easygend-violeta-2) 100%);
+    --easygend-brilho: rgba(91, 103, 255, .28);
+
+    /* A identidade principal deixa de ser vermelha. */
+    --cor-destaque: #6b63ff;
+    --cor-destaque-hover: #7b70ff;
+    --cor-destaque-suave: rgba(107, 99, 255, .13);
+}
+
+/* O painel EasyGend nasce dark premium. Os estados semânticos
+   (sucesso/alerta/erro) continuam usando suas próprias cores. */
+body.tema-escuro {
+    --cor-fundo: #080b14;
+    --cor-superficie: #0e1320;
+    --cor-superficie-2: #121827;
+    --cor-superficie-3: #171f31;
+    --cor-texto: #f4f7ff;
+    --cor-texto-2: #aab4c8;
+    --cor-texto-3: #6f7c96;
+    --cor-borda: #1e2940;
+    --cor-borda-forte: #2c3a57;
+    --cor-sidebar: #070a12;
+    --cor-sidebar-2: #0d1220;
+    --cor-destaque: #6b63ff;
+    --cor-destaque-hover: #7b70ff;
+    --cor-destaque-suave: rgba(107, 99, 255, .14);
+    --sombra-card: 0 18px 50px rgba(0, 0, 0, .20);
+    --sombra-hover: 0 22px 58px rgba(0, 0, 0, .28);
+}
+
+body.tema-escuro #painel-admin {
+    background:
+        radial-gradient(circle at 78% -10%, rgba(87, 93, 255, .13), transparent 31%),
+        radial-gradient(circle at 18% 105%, rgba(54, 163, 255, .055), transparent 32%),
+        var(--cor-fundo) !important;
+}
+
+/* Marca EasyGend */
+.easygend-marca-simbolo,
+.sidebar-logo-simbolo,
+#login-admin-logo {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(129, 116, 255, .42) !important;
+    background: var(--easygend-gradiente) !important;
+    color: #fff !important;
+    font-size: 20px !important;
+    font-weight: 900 !important;
+    font-style: italic;
+    letter-spacing: -2px !important;
+    box-shadow: 0 10px 30px rgba(89, 93, 255, .30) !important;
+}
+
+.easygend-marca-simbolo::after,
+.sidebar-logo-simbolo::after,
+#login-admin-logo::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    border: 1px solid rgba(255,255,255,.16);
+    pointer-events: none;
+}
+
+.easygend-marca-nome {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: -.35px !important;
+    text-transform: none !important;
+    background: var(--easygend-gradiente);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+}
+
+.sidebar-logo .easygend-marca-nome {
+    font-size: 17px !important;
+}
+
+.sidebar-logo .easygend-tenant-nome {
+    max-width: 155px;
+    overflow: hidden;
+    color: #7e8ba5 !important;
+    font-size: 8px !important;
+    letter-spacing: .9px !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Sidebar */
+.sidebar {
+    background:
+        radial-gradient(circle at 28% 0%, rgba(92, 92, 255, .10), transparent 25%),
+        linear-gradient(180deg, #090d18 0%, #070a12 100%) !important;
+    border-right: 1px solid rgba(105, 119, 255, .12) !important;
+    box-shadow: 18px 0 55px rgba(0,0,0,.12);
+}
+
+.admin-menu-item {
+    color: #8390aa !important;
+}
+
+.admin-menu-item:hover {
+    background: rgba(91, 101, 255, .075) !important;
+    border-color: rgba(104, 117, 255, .10) !important;
+    color: #dce4f5 !important;
+}
+
+.admin-menu-item.ativo {
+    background: linear-gradient(90deg, rgba(71, 127, 255, .16), rgba(118, 87, 255, .10)) !important;
+    border-color: rgba(106, 113, 255, .24) !important;
+    color: #fff !important;
+    box-shadow: inset 0 0 28px rgba(84, 98, 255, .045);
+}
+
+.admin-menu-item.ativo::before {
+    width: 3px !important;
+    background: var(--easygend-gradiente) !important;
+    box-shadow: 0 0 16px rgba(91, 103, 255, .62);
+}
+
+.admin-menu-item.ativo .admin-menu-icone {
+    color: #8795ff !important;
+}
+
+/* Tipografia e destaques */
+.admin-etiqueta,
+.admin-subtitulo,
+.admin-eyebrow,
+.card-admin-etiqueta {
+    color: #7f8dff !important;
+}
+
+body.tema-escuro .admin-topo h1,
+body.tema-escuro .admin-cabecalho h1,
+body.tema-escuro .clientes-header h1,
+body.tema-escuro .servicos-cabecalho h1 {
+    color: #f6f8ff !important;
+}
+
+/* Botões principais */
+.botao-principal-admin,
+.botao-novo-servico,
+.botao-salvar-expediente {
+    border-color: rgba(137, 125, 255, .28) !important;
+    background: var(--easygend-gradiente) !important;
+    box-shadow: 0 10px 28px rgba(82, 91, 255, .22) !important;
+}
+
+.botao-principal-admin:hover,
+.botao-novo-servico:hover,
+.botao-salvar-expediente:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 13px 34px rgba(82, 91, 255, .30) !important;
+}
+
+body.tema-escuro .botao-secundario-admin,
+body.tema-escuro .botao-tema {
+    border-color: #26334d !important;
+    background: #101725 !important;
+    color: #cbd5e8 !important;
+}
+
+body.tema-escuro .botao-secundario-admin:hover,
+body.tema-escuro .botao-tema:hover {
+    border-color: rgba(111, 116, 255, .40) !important;
+    background: #151d2e !important;
+}
+
+/* Cards e campos */
+body.tema-escuro .card-admin,
+body.tema-escuro .agenda-principal,
+body.tema-escuro .agenda-controles,
+body.tema-escuro .card-expediente-config,
+body.tema-escuro .servicos-painel,
+body.tema-escuro .clientes-painel,
+body.tema-escuro .financeiro-card,
+body.tema-escuro .financeiro-historico {
+    border-color: #1d2940 !important;
+    background: linear-gradient(180deg, rgba(17, 23, 38, .98), rgba(12, 17, 29, .98)) !important;
+    box-shadow: 0 16px 44px rgba(0,0,0,.18) !important;
+}
+
+body.tema-escuro .campo-admin input,
+body.tema-escuro .campo-admin textarea,
+body.tema-escuro .campo-admin select,
+body.tema-escuro #data-agenda-admin {
+    border-color: #25314a !important;
+    background: #0c1220 !important;
+    color: #edf2ff !important;
+}
+
+body.tema-escuro .campo-admin input:focus,
+body.tema-escuro .campo-admin textarea:focus,
+body.tema-escuro .campo-admin select:focus,
+body.tema-escuro #data-agenda-admin:focus {
+    border-color: rgba(112, 105, 255, .75) !important;
+    box-shadow: 0 0 0 3px rgba(107, 99, 255, .12) !important;
+}
+
+/* Login também pertence ao EasyGend */
+body.tema-escuro #login-admin {
+    border-color: rgba(105, 119, 255, .20) !important;
+    background:
+        radial-gradient(circle at 80% 0%, rgba(112, 87, 255, .11), transparent 30%),
+        #0e1320 !important;
+    box-shadow: 0 28px 80px rgba(0,0,0,.32) !important;
+}
+
+#login-admin-logo {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+}
+
+/* Financeiro: identidade = azul/violeta; semântica = verde/vermelho. */
+#pagina-financeiro .financeiro-abas button.ativo,
+#pagina-financeiro [data-financeiro-aba].ativo,
+#pagina-financeiro [data-financeiro-subaba].ativo {
+    border-color: rgba(113, 108, 255, .35) !important;
+    background: linear-gradient(180deg, rgba(88, 101, 255, .18), rgba(100, 79, 255, .11)) !important;
+    color: #fff !important;
+    box-shadow: inset 0 -2px 0 #7468ff, 0 8px 22px rgba(80, 87, 255, .10) !important;
+}
+
+/* Seleção do navegador */
+::selection {
+    background: rgba(107, 99, 255, .28);
+}
+
+@media (max-width: 720px) {
+    .sidebar-logo .easygend-marca-nome,
+    .sidebar-logo .easygend-tenant-nome {
+        display: none;
+    }
+}
+
+/* =========================================================
+   EASYGEND — SIDEBAR DESKTOP DEFINITIVA
+   No desktop a navegação é fixa; o modo off-canvas fica reservado
+   para telas menores. Também protege a marca EasyGend contra o
+   texto legado que o JavaScript ainda pode escrever no símbolo.
+========================================================= */
+
+.easygend-marca-simbolo {
+    position: relative !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+    background: linear-gradient(145deg, #426bff 0%, #625cff 48%, #8b5cf6 100%) !important;
+    border: 1px solid rgba(143, 132, 255, .34) !important;
+    box-shadow: 0 0 0 4px rgba(92, 92, 255, .06), 0 12px 30px rgba(82, 91, 255, .28) !important;
+}
+
+.easygend-marca-simbolo::before {
+    content: "E" !important;
+    position: relative;
+    z-index: 2;
+    display: block;
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -3px;
+    transform: translateX(-1px) skewX(-8deg);
+}
+
+.easygend-marca-simbolo::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 1px !important;
+    border-radius: inherit !important;
+    border: 1px solid rgba(255,255,255,.17) !important;
+    pointer-events: none !important;
+}
+
+@media (min-width: 1100px) {
+    :root {
+        --sidebar-largura: 238px;
+    }
+
+    #painel-admin {
+        padding-left: var(--sidebar-largura) !important;
+    }
+
+    #painel-admin > .sidebar,
+    #painel-admin > .admin-sidebar {
+        z-index: 80 !important;
+        width: var(--sidebar-largura) !important;
+        transform: none !important;
+        box-shadow: none !important;
+        padding: 27px 16px 22px !important;
+    }
+
+    #painel-admin > .admin-main,
+    #painel-admin > .admin-conteudo,
+    .admin-main,
+    .admin-conteudo {
+        margin-left: 0 !important;
+        padding-left: 34px !important;
+        padding-right: 34px !important;
+    }
+
+    .sidebar-logo {
+        min-height: 48px !important;
+        margin: 0 5px 30px !important;
+        gap: 12px !important;
+    }
+
+    .sidebar-logo .easygend-marca-nome {
+        font-size: 18px !important;
+        line-height: 1.05 !important;
+    }
+
+    .sidebar-logo .easygend-tenant-nome {
+        margin-top: 5px !important;
+        max-width: 150px !important;
+        color: #68758f !important;
+        font-size: 7.5px !important;
+        letter-spacing: .7px !important;
+    }
+
+    .admin-menu-item {
+        min-height: 43px !important;
+        padding: 0 12px !important;
+        border-radius: 10px !important;
+        font-size: 12px !important;
+    }
+
+    .admin-menu-icone {
+        width: 18px !important;
+        flex-basis: 18px !important;
+        font-size: 13px !important;
+        opacity: .95 !important;
+    }
+
+    .botao-menu-admin,
+    .fundo-menu-admin {
+        display: none !important;
+    }
+
+    body.menu-admin-travado {
+        overflow: auto !important;
+    }
+}
+
+
+/* =========================================================
+   EASYGEND — WORDMARK HORIZONTAL DA SIDEBAR
+   Marca global fixa; o tenant permanece separado abaixo.
+========================================================= */
+.sidebar-logo {
+    display: flex !important;
+    align-items: center !important;
+    gap: 11px !important;
+}
+
+.sidebar-logo-texto {
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}
+
+.sidebar-logo .easygend-marca-nome {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    width: max-content !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    font-weight: 800 !important;
+    letter-spacing: -.65px !important;
+    white-space: nowrap !important;
+    text-transform: none !important;
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    color: #fff !important;
+}
+
+.sidebar-logo .easygend-marca-nome .easygend-wordmark-easy {
+    margin: 0 !important;
+    color: #f7f9ff !important;
+    font: inherit !important;
+    letter-spacing: inherit !important;
+    text-transform: none !important;
+}
+
+.sidebar-logo .easygend-marca-nome .easygend-wordmark-gend {
+    margin: 0 !important;
+    font: inherit !important;
+    letter-spacing: inherit !important;
+    text-transform: none !important;
+    background: linear-gradient(90deg, #4f8cff 0%, #6b63ff 48%, #9a5cff 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
+}
+
+.sidebar-logo .easygend-tenant-nome {
+    display: block !important;
+    margin-top: 5px !important;
+    max-width: 150px !important;
+    overflow: hidden !important;
+    color: #68758f !important;
+    font-size: 7.5px !important;
+    line-height: 1.2 !important;
+    font-weight: 700 !important;
+    letter-spacing: .7px !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    text-transform: uppercase !important;
+}
+
+
+/* =========================================================
+   EASYGEND — MARCA DO PROJETO-ESPELHO
+   Regra final: no topo esquerdo aparece SOMENTE a marca global
+   EasyGend, horizontal, como no projeto-espelho.
+========================================================= */
+@media (min-width: 721px) {
+    #painel-admin > .sidebar .sidebar-logo {
+        width: 100% !important;
+        min-height: 54px !important;
+        margin: 0 2px 34px !important;
+        padding: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
+        overflow: visible !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-logo-simbolo,
+    #painel-admin > .sidebar .easygend-marca-simbolo {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        flex: 0 0 44px !important;
+        border-radius: 12px !important;
+        display: grid !important;
+        place-items: center !important;
+        position: relative !important;
+        overflow: hidden !important;
+        font-size: 0 !important;
+        background:
+            linear-gradient(145deg, #246dff 0%, #555cff 48%, #8b46ff 100%) !important;
+        border: 1px solid rgba(132, 139, 255, .48) !important;
+        box-shadow:
+            0 0 0 4px rgba(82, 91, 255, .06),
+            0 10px 28px rgba(68, 78, 255, .30) !important;
+        transform: skewX(-4deg) !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-logo-simbolo::before,
+    #painel-admin > .sidebar .easygend-marca-simbolo::before {
+        content: "E" !important;
+        position: relative !important;
+        z-index: 2 !important;
+        display: block !important;
+        color: #fff !important;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+        font-size: 24px !important;
+        line-height: 1 !important;
+        font-weight: 900 !important;
+        font-style: italic !important;
+        letter-spacing: -2px !important;
+        transform: skewX(4deg) !important;
+        text-shadow: 0 2px 10px rgba(255,255,255,.20) !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-logo-simbolo::after,
+    #painel-admin > .sidebar .easygend-marca-simbolo::after {
+        content: "" !important;
+        position: absolute !important;
+        inset: 2px !important;
+        border-radius: 10px !important;
+        border: 1px solid rgba(255,255,255,.15) !important;
+        pointer-events: none !important;
+    }
+
+    #painel-admin > .sidebar .sidebar-logo-texto {
+        min-width: 0 !important;
+        width: auto !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        overflow: visible !important;
+    }
+
+    #painel-admin > .sidebar .easygend-marca-nome {
+        display: inline-flex !important;
+        align-items: baseline !important;
+        width: max-content !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+        font-size: 23px !important;
+        line-height: 1 !important;
+        font-weight: 800 !important;
+        letter-spacing: -1.05px !important;
+        white-space: nowrap !important;
+        text-transform: none !important;
+        background: none !important;
+        color: #fff !important;
+        -webkit-text-fill-color: initial !important;
+    }
+
+    #painel-admin > .sidebar .easygend-wordmark-easy {
+        display: inline !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #f7f9ff !important;
+        font: inherit !important;
+        letter-spacing: inherit !important;
+        text-transform: none !important;
+        -webkit-text-fill-color: #f7f9ff !important;
+    }
+
+    #painel-admin > .sidebar .easygend-wordmark-gend {
+        display: inline !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font: inherit !important;
+        letter-spacing: inherit !important;
+        text-transform: none !important;
+        background: linear-gradient(90deg, #4f8cff 0%, #596dff 42%, #8b4dff 100%) !important;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+    }
+
+    /* O tenant pertence ao cabeçalho global do projeto-espelho,
+       nunca abaixo da marca na sidebar. */
+    #painel-admin > .sidebar .easygend-tenant-nome,
+    #painel-admin > .sidebar #sidebar-barbearia-nome {
+        display: none !important;
+    }
+}
+
+
+/* =========================================================
+   EASYGEND — HEADER GLOBAL DO PROJETO-ESPELHO
+========================================================= */
+@media (min-width:721px){
+ #painel-admin{--easygend-header-altura:82px}
+ #painel-admin .admin-main{padding-top:calc(var(--easygend-header-altura) + 34px)!important}
+ #painel-admin .easygend-header-global{
+  position:fixed!important;z-index:55!important;top:0!important;left:var(--sidebar-largura)!important;right:0!important;
+  height:var(--easygend-header-altura)!important;padding:0 28px!important;display:flex!important;align-items:center!important;
+  justify-content:space-between!important;gap:24px!important;border-bottom:1px solid rgba(105,124,170,.14)!important;
+  background:rgba(8,12,22,.95)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important
+ }
+ #painel-admin .easygend-header-esquerda,#painel-admin .easygend-header-direita,#painel-admin .easygend-usuario-topo{display:flex!important;align-items:center!important}
+ #painel-admin .easygend-header-esquerda{min-width:0!important;flex:1!important;gap:20px!important}
+ #painel-admin .easygend-header-direita{gap:12px!important}
+ #painel-admin .easygend-header-icone{
+  width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;display:grid!important;place-items:center!important;
+  border:1px solid rgba(121,142,190,.18)!important;border-radius:12px!important;background:rgba(16,23,39,.68)!important;color:#9aa9c8!important
+ }
+ #painel-admin .easygend-header-icone svg,#painel-admin .easygend-usuario-menu svg{
+  width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important
+ }
+ #painel-admin .easygend-menu-toggle{border-color:transparent!important;background:transparent!important}
+ #painel-admin .easygend-menu-toggle span{width:20px!important;height:2px!important;display:block!important;margin:2px 0!important;border-radius:99px!important;background:currentColor!important}
+ #painel-admin .easygend-busca-global{
+  width:min(440px,42vw)!important;height:44px!important;display:grid!important;grid-template-columns:22px minmax(0,1fr) auto!important;align-items:center!important;
+  gap:10px!important;padding:0 12px!important;border:1px solid rgba(121,142,190,.17)!important;border-radius:11px!important;background:rgba(16,23,39,.70)!important;color:#7f8eae!important
+ }
+ #painel-admin .easygend-busca-global svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important}
+ #painel-admin .easygend-busca-global input{width:100%!important;border:0!important;outline:0!important;background:transparent!important;color:#e9eefb!important;font-size:12px!important}
+ #painel-admin .easygend-busca-global input::placeholder{color:#74819d!important}
+ #painel-admin .easygend-busca-global kbd{padding:4px 7px!important;border:1px solid rgba(121,142,190,.14)!important;border-radius:7px!important;color:#71809e!important;background:rgba(255,255,255,.025)!important;font-size:10px!important}
+ #painel-admin .easygend-notificacao{position:relative!important}
+ #painel-admin .easygend-notificacao i{position:absolute!important;top:8px!important;right:8px!important;width:7px!important;height:7px!important;border:2px solid #0b1020!important;border-radius:50%!important;background:#665cff!important}
+ #painel-admin .easygend-usuario-topo{gap:10px!important;margin-left:8px!important;padding-left:18px!important;border-left:1px solid rgba(121,142,190,.13)!important}
+ #painel-admin .easygend-usuario-texto{min-width:145px!important;display:flex!important;flex-direction:column!important;gap:2px!important}
+ #painel-admin .easygend-usuario-texto strong{max-width:210px!important;overflow:hidden!important;color:#f3f6ff!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+ #painel-admin .easygend-usuario-texto span{color:#7f8da9!important;font-size:10px!important}
+ #painel-admin .easygend-usuario-menu{width:28px!important;height:36px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;background:transparent!important;color:#8492ae!important}
+ #painel-admin .easygend-avatar-topo{width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border:1px solid rgba(120,137,187,.16)!important;border-radius:50%!important;background:linear-gradient(145deg,#17223b,#202a43)!important;color:#dbe3f7!important;font-size:11px!important;font-weight:800!important}
+ #painel-admin>.sidebar .sidebar-rodape .botao-tema{display:none!important}
+}
+@media(max-width:1120px) and (min-width:721px){
+ #painel-admin .easygend-busca-global{width:min(330px,35vw)!important}
+ #painel-admin .easygend-usuario-texto{display:none!important}
+}
+
+
+/* =========================================================
+   EASYGEND — SIDEBAR DO PROJETO-ESPELHO
+   Mantém apenas destinos reais do sistema; Relatórios e
+   Configurações entram quando suas páginas existirem.
+========================================================= */
+@media (min-width:721px){
+ #painel-admin>.sidebar{
+  width:var(--sidebar-largura)!important;
+  padding:20px 16px 18px!important;
+  background:
+   radial-gradient(circle at 34% 4%,rgba(67,75,255,.11),transparent 28%),
+   linear-gradient(180deg,#09101d 0%,#070c16 100%)!important;
+  border-right:1px solid rgba(89,108,164,.16)!important
+ }
+ #painel-admin>.sidebar .sidebar-logo{padding:0 6px!important;margin:0 0 34px!important}
+ #painel-admin>.sidebar .sidebar-menu-espelho{
+  display:flex!important;flex-direction:column!important;gap:5px!important;width:100%!important;margin:0!important;padding:0!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-item{
+  width:100%!important;height:52px!important;min-height:52px!important;margin:0!important;padding:0 14px!important;
+  display:grid!important;grid-template-columns:28px minmax(0,1fr)!important;align-items:center!important;gap:12px!important;
+  border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;
+  color:#9aa7c2!important;font-size:13px!important;font-weight:600!important;text-align:left!important;
+  box-shadow:none!important;transform:none!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-item:hover{
+  background:rgba(37,49,79,.42)!important;color:#eef3ff!important;border-color:rgba(99,116,255,.10)!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-item.ativo{
+  color:#fff!important;
+  border-color:rgba(84,104,255,.55)!important;
+  background:linear-gradient(110deg,rgba(44,115,255,.30) 0%,rgba(95,69,255,.28) 55%,rgba(128,52,255,.35) 100%)!important;
+  box-shadow:0 10px 26px rgba(46,58,180,.18),inset 0 0 22px rgba(91,73,255,.06)!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-icone{
+  width:24px!important;height:24px!important;display:grid!important;place-items:center!important;margin:0!important;
+  color:#8494b5!important;font-size:0!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-item.ativo .admin-menu-icone{color:#dce7ff!important}
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-icone svg{
+  width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-espelho .admin-menu-item>span:last-child{
+  min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-separador{
+  height:1px!important;margin:9px 10px!important;background:rgba(105,124,170,.10)!important
+ }
+ #painel-admin>.sidebar .sidebar-menu-secundario{height:44px!important;min-height:44px!important;font-size:12px!important}
+ #painel-admin>.sidebar .sidebar-menu-secundario .admin-menu-icone svg{width:18px!important;height:18px!important}
+ #painel-admin>.sidebar .sidebar-rodape{
+  margin-top:auto!important;padding:12px 12px 0!important;border-top:1px solid rgba(105,124,170,.08)!important
+ }
+ #painel-admin>.sidebar .botao-sair-admin{
+  width:100%!important;justify-content:flex-start!important;padding:0!important;border:0!important;background:transparent!important;
+  color:#8e9ab3!important;font-size:12px!important;font-weight:600!important
+ }
+}
+
+
+/* =========================================================
+   EASYGEND — LOGO OFICIAL V6
+   Fundo transparente + sombra suave, como no projeto-espelho.
+========================================================= */
+@media (min-width:721px){
+ #painel-admin>.sidebar .sidebar-logo.sidebar-logo-oficial{
+  width:100%!important;
+  height:72px!important;
+  margin:0 0 28px!important;
+  padding:0 2px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  overflow:visible!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+ }
+
+ #painel-admin>.sidebar .sidebar-logo.sidebar-logo-oficial .easygend-logo-oficial{
+  display:block!important;
+  width:205px!important;
+  max-width:100%!important;
+  height:auto!important;
+  margin:0!important;
+  object-fit:contain!important;
+  object-position:left center!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  filter:
+    drop-shadow(0 5px 10px rgba(0,0,0,.32))
+    drop-shadow(0 0 12px rgba(69,92,255,.18))!important;
+  user-select:none!important;
+  -webkit-user-drag:none!important;
+ }
+}
+
+
+/* =========================================================
+   EASYGEND — RODAPÉ SAAS V7
+   Plano real cadastrado + versão + status online.
+========================================================= */
+@media (min-width:721px){
+ #painel-admin>.sidebar .sidebar-rodape{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:12px!important;
+  margin-top:auto!important;
+  padding:16px 12px 0!important;
+  border-top:1px solid rgba(105,124,170,.10)!important;
+ }
+
+ #painel-admin>.sidebar .easygend-sidebar-status{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:12px!important;
+ }
+
+ #painel-admin>.sidebar .easygend-sidebar-plano{
+  padding:12px 13px!important;
+  border:1px solid rgba(92,102,255,.25)!important;
+  border-radius:11px!important;
+  background:linear-gradient(135deg,rgba(40,75,180,.16),rgba(111,57,220,.13))!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.12)!important;
+ }
+
+ #painel-admin>.sidebar .easygend-sidebar-plano-label{
+  display:block!important;
+  margin-bottom:4px!important;
+  color:#7183ad!important;
+  font-size:8px!important;
+  font-weight:800!important;
+  letter-spacing:.13em!important;
+ }
+
+ #painel-admin>.sidebar #easygend-sidebar-plano{
+  display:block!important;
+  overflow:hidden!important;
+  color:#eef3ff!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+ }
+
+ #painel-admin>.sidebar .easygend-sidebar-sistema{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:5px!important;
+  color:#68758f!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+ }
+
+ #painel-admin>.sidebar .easygend-sidebar-online{
+  display:flex!important;
+  align-items:center!important;
+  gap:6px!important;
+  color:#8290aa!important;
+ }
+
+ #painel-admin>.sidebar .easygend-sidebar-online i{
+  width:7px!important;
+  height:7px!important;
+  flex:0 0 7px!important;
+  border-radius:50%!important;
+  background:#26d980!important;
+  box-shadow:0 0 8px rgba(38,217,128,.48)!important;
+ }
+
+ #painel-admin>.sidebar .botao-sair-admin{
+  margin-top:2px!important;
+ }
+}
+
+
+/* =========================================================
+   EASYGEND — HEADER RESPONSIVO V8
+   O header acompanha o estado real da sidebar.
+========================================================= */
+@media (min-width:721px) and (max-width:1099px){
+    #painel-admin .easygend-header-global{
+        left:0!important;
+    }
+
+    #painel-admin .easygend-header-esquerda{
+        padding-left:58px!important;
+    }
+}
+
+@media (min-width:1100px){
+    #painel-admin .easygend-header-global{
+        left:var(--sidebar-largura)!important;
+    }
+}
+
+/* O botão real de abrir/inspecionar a sidebar fica acima do header
+   quando a navegação lateral está recolhida/sobreposta. */
+@media (min-width:721px) and (max-width:1099px){
+    #painel-admin .botao-menu-admin{
+        z-index:10030!important;
+        top:20px!important;
+        left:18px!important;
+    }
+
+    #painel-admin.menu-admin-aberto .botao-menu-admin{
+        left:min(232px,calc(86vw - 58px))!important;
+    }
+}
+
+/* O hamburger interno do header foi removido do HTML.
+   Esta regra também neutraliza qualquer versão antiga em cache. */
+#painel-admin .easygend-header-global .easygend-menu-toggle{
+    display:none!important;
+}
+
+/* EasyGend | Acesso e navegação em telas pequenas */
+#painel-admin .bloqueio-assinatura-card p { color: #465169 !important; }
+body.tema-escuro #painel-admin .bloqueio-assinatura-card { background:#151d2c !important; }
+body.tema-escuro #painel-admin .bloqueio-assinatura-card strong { color:#fff !important; }
+body.tema-escuro #painel-admin .bloqueio-assinatura-card p { color:#cdd6eb !important; }
+@media (max-width:720px) {
+    #painel-admin .easygend-header-global {
+        position:fixed; top:0; left:0; right:0; z-index:55;
+        height:66px; padding:0 10px 0 64px;
+        display:flex; align-items:center; gap:8px;
+        background:var(--branco,#fff); color:var(--cinza-800,#293147);
+        border-bottom:1px solid rgba(125,138,164,.22);
+    }
+    #painel-admin .easygend-header-esquerda {flex:1; min-width:0}
+    #painel-admin .easygend-header-direita,
+    #painel-admin .easygend-usuario-topo,
+    #painel-admin .easygend-busca-global {display:flex;align-items:center;gap:5px}
+    #painel-admin .easygend-header-global svg,
+    #painel-admin .sidebar .admin-menu-icone svg {
+        width:19px; height:19px; flex:none; fill:none; stroke:currentColor;
+        stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+    }
+    #painel-admin .easygend-busca-global {
+        border:1px solid rgba(125,138,164,.28); border-radius:12px;
+        height:40px; min-width:0; padding:0 9px;
+    }
+    #painel-admin .easygend-busca-global input {
+        min-width:0; width:100%; height:36px; padding:0; border:none;
+        background:transparent; color:inherit; font-size:16px;
+    }
+    #painel-admin .easygend-busca-global input::placeholder {color:transparent}
+    #painel-admin .easygend-busca-global:focus-within {outline:2px solid #6375f6}
+    #painel-admin .easygend-busca-global kbd,
+    #painel-admin .easygend-usuario-texto {display:none}
+    #painel-admin .easygend-header-icone,
+    #painel-admin .easygend-usuario-menu {
+        display:grid;place-items:center;width:38px;height:40px;min-width:0;padding:0;
+        color:inherit;border:0;background:transparent;cursor:pointer
+    }
+    #painel-admin .easygend-usuario-menu {width:30px}
+    #painel-admin .easygend-avatar-topo {
+        width:34px;height:34px;display:grid;place-items:center;
+        border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:#5453d9
+    }
+    #painel-admin .easygend-header-global [inert] {display:none}
+    #painel-admin .easygend-header-esquerda:has([inert])::before {
+        content:"EasyGend";font-size:17px;font-weight:800;letter-spacing:-.6px
+    }
+    #painel-admin .admin-main {padding-top:82px!important}
+    #painel-admin .sidebar .easygend-logo-oficial {display:block;width:150px;height:auto;max-width:100%}
+    #painel-admin>.sidebar .sidebar-rodape {flex-direction:column;align-items:stretch;gap:12px;color:#e4e9ff}
+    #painel-admin .sidebar-rodape .botao-tema {display:none}
+    #painel-admin .easygend-sidebar-status {text-align:left;font-size:12px}
+    #painel-admin .easygend-sidebar-plano strong {display:block;margin:5px 0;font-size:16px}
+    #painel-admin .easygend-sidebar-sistema {display:flex!important;justify-content:space-between;gap:10px;color:#b4bfd7}
+    #painel-admin .bloqueio-assinatura-card {width:100%;max-width:420px}
+    #painel-admin #lista-planos-admin {grid-template-columns:minmax(0,1fr)!important}
+}
+#painel-admin .bloqueio-assinatura-card .botao-principal-admin,
+#painel-admin #pagina-planos .botao-principal-admin {
+    background:linear-gradient(120deg,#2959cc,#6440d8) !important;
+    color:#fff !important;
+    min-height:44px;
+    font-weight:600;
+}
+@media (max-width:720px) {
+    #painel-admin .sidebar #botao-sair-admin {color:#d2dcf3!important}
+    #painel-admin .easygend-busca-global:focus-within {min-width:0}
+    #painel-admin .easygend-header-global:has(input:focus) .easygend-header-direita {display:none}
+    #painel-admin .easygend-busca-global input:focus::placeholder { color:var(--cinza-600,#606880) }
+}

@@ -49,6 +49,7 @@
             </div>
 
             <button
+                id="botao-meu-agendamento"
                 class="botao-meu-agendamento"
                 type="button"
             >
@@ -352,6 +353,39 @@
 
                     </div>
 
+                    <div class="privacidade-agendamento">
+                        <label class="privacidade-agendamento-check">
+                            <input
+                                id="cliente-ciencia-privacidade"
+                                type="checkbox"
+                                required
+                            >
+                            <span>
+                                Li e estou ciente de que meu nome e WhatsApp
+                                serão utilizados para identificar e gerenciar
+                                este agendamento, conforme a
+                                <a
+                                    href="politica-privacidade.html"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >Política de Privacidade</a>
+                                e os
+                                <a
+                                    href="termos-de-uso.html"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >Termos de Uso</a>.
+                            </span>
+                        </label>
+
+                        <p class="privacidade-agendamento-aviso">
+                            Seus dados são usados para viabilizar o atendimento,
+                            comunicações relacionadas ao agendamento e cumprimento
+                            de obrigações aplicáveis. Não solicitamos dados
+                            desnecessários nesta etapa.
+                        </p>
+                    </div>
+
                 </form>
 
             </section>
@@ -476,6 +510,66 @@
 
     </main>
 
+
+
+    <!-- MEU AGENDAMENTO -->
+    <div id="modal-meu-agendamento" class="modal-meu-agendamento" hidden>
+        <div class="modal-meu-agendamento-fundo" data-fechar-meu-agendamento></div>
+
+        <section class="modal-meu-agendamento-card" role="dialog" aria-modal="true" aria-labelledby="titulo-meu-agendamento">
+            <button id="fechar-meu-agendamento" class="modal-meu-agendamento-fechar" type="button" aria-label="Fechar">×</button>
+
+            <span class="etiqueta">MEU AGENDAMENTO</span>
+            <h2 id="titulo-meu-agendamento">Gerencie seu horário</h2>
+            <p id="mensagem-meu-agendamento">Consulte, reagende ou cancele seu agendamento.</p>
+
+            <div id="conteudo-meu-agendamento" class="conteudo-meu-agendamento"></div>
+        </section>
+    </div>
+
+    <style>
+        .modal-meu-agendamento[hidden] { display: none !important; }
+        .modal-meu-agendamento { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 20px; }
+        .modal-meu-agendamento-fundo { position: absolute; inset: 0; background: rgba(0,0,0,.72); backdrop-filter: blur(4px); }
+        .modal-meu-agendamento-card { position: relative; z-index: 1; width: min(560px, 100%); max-height: 88vh; overflow: auto; border-radius: 22px; padding: 28px; background: var(--cor-card, #111827); color: var(--cor-texto, #fff); box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+        .modal-meu-agendamento-card h2 { margin: 10px 0 6px; }
+        .modal-meu-agendamento-card p { opacity: .78; }
+        .modal-meu-agendamento-fechar { position: absolute; top: 14px; right: 16px; border: 0; background: transparent; color: inherit; font-size: 30px; cursor: pointer; }
+        .meu-agendamento-resumo { display: grid; gap: 12px; margin: 22px 0; }
+        .meu-agendamento-item { padding: 14px 16px; border: 1px solid rgba(127,127,127,.25); border-radius: 14px; }
+        .meu-agendamento-item small { display: block; opacity: .65; margin-bottom: 4px; }
+        .meu-agendamento-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+        .meu-agendamento-acoes button { flex: 1 1 160px; min-height: 46px; border-radius: 12px; cursor: pointer; }
+        .meu-agendamento-cancelar { border: 1px solid #ef4444; color: #ef4444; background: transparent; }
+        .meu-agendamento-reagendar { border: 0; color: #fff; background: #ef4444; }
+        .meu-agendamento-voltar { border: 1px solid rgba(127,127,127,.35); color: inherit; background: transparent; }
+        .meu-agendamento-campo { display: grid; gap: 8px; margin-top: 18px; }
+        .meu-agendamento-campo input { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; }
+        .meu-agendamento-aviso { padding: 14px; border-radius: 12px; background: rgba(127,127,127,.12); margin-top: 16px; }
+        body.modal-aberto { overflow: hidden; }
+        .privacidade-agendamento { margin-top: 18px; padding: 16px; border: 1px solid rgba(127,127,127,.24); border-radius: 14px; background: rgba(127,127,127,.06); }
+        .privacidade-agendamento-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 1.45; }
+        .privacidade-agendamento-check input { width: 18px; height: 18px; margin-top: 2px; flex: 0 0 auto; accent-color: currentColor; }
+        .privacidade-agendamento-check a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+        .privacidade-agendamento-aviso { margin: 10px 0 0; font-size: .82rem; line-height: 1.45; opacity: .68; }
+        .rodape-privacidade-publica { padding: 18px 20px 96px; text-align: center; font-size: .82rem; opacity: .72; }
+        .rodape-privacidade-publica a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    </style>
+
+    <div class="rodape-privacidade-publica">
+        Ao utilizar o agendamento online, você pode consultar nossa
+        <a
+            href="politica-privacidade.html"
+            target="_blank"
+            rel="noopener noreferrer"
+        >Política de Privacidade</a>
+        e os
+        <a
+            href="termos-de-uso.html"
+            target="_blank"
+            rel="noopener noreferrer"
+        >Termos de Uso</a>.
+    </div>
 
     <!-- SUPABASE -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

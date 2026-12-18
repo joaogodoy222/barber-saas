@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Convite para a equipe | EasyGend</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1d3150,#090e1a 70%);color:#f8fafc;font:16px/1.5 system-ui;display:grid;place-items:center;min-height:100svh;padding:20px}
+main{width:min(100%,445px);padding:clamp(20px,5vw,36px);border:1px solid #394561;background:#111a2b;border-radius:22px;box-shadow:0 20px 50px #0004}
+b{color:#a5b4fc;font-size:21px}h1{font-size:26px;line-height:1.2}p{color:#c4cfe1;overflow-wrap:anywhere}label{display:block;font-size:14px}
+input,button,a{font:inherit;color:inherit;background:#0b1221;border:1px solid #42516b;border-radius:10px;display:block;width:100%;padding:12px;margin:6px 0 16px}
+button,a{background:#4558d5;border:none;font-weight:650;cursor:pointer;text-align:center;text-decoration:none}
+button:disabled{opacity:.55}.alt{background:#263551}small{color:#abb9cf}#status{color:#ffdb98}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<b>EasyGend</b>
+<h1>Convite para a equipe</h1>
+<p id="ajuda">Use o e-mail que recebeu o convite. Se já tem conta, escolha Entrar. Você poderá conferir a empresa antes de aceitar.</p>
+<form id="conta" hidden>
+<label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+<label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+<button type="submit" value="entrar">Entrar</button>
+<button class="alt" type="submit" value="criar">Criar minha conta</button>
+<small>Para uma conta nova, escolha uma senha de pelo menos 8 caracteres.</small>
+</form>
+<section id="aceite" hidden><p id="empresa"></p><button id="confirmar">Aceitar convite</button><button class="alt" id="trocar">Usar outra conta</button></section>
+<p id="status" role="status"></p>
+<a href="admin.html" hidden id="painel">Entrar no painel</a>
+</main>
+<script>
+const codigoConvite=new URLSearchParams(location.hash.slice(1)).get('convite');
+if(codigoConvite)history.replaceState(null,'',location.pathname);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../js/supabase.js"></script>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),form=el('conta'),msg=el('status'),painel=el('painel'),aceite=el('aceite');
+if(!/^[a-f0-9]{64}$/.test(codigoConvite||'')){msg.textContent='Abra o link completo enviado pelo administrador.';return}
+if(!window.supabase||typeof SUPABASE_URL==='undefined'){msg.textContent='Falha ao conectar. Reabra o link original.';return}
+const api=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,detectSessionInUrl:false,autoRefreshToken:false,storageKey:'eg-convite'}});
+form.hidden=false;
+let ocupado=false;
+async function tarefa(fn){
+ if(ocupado)return;
+ ocupado=true;msg.textContent='Aguarde…';
+ document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{await fn()}catch(e){msg.textContent='Não foi possível concluir. Confira sua conexão e tente novamente.'}
+ finally{ocupado=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+async function validar(confirmar){
+ const {data,error}=await api.rpc('eg_aceitar_convite_v1',{p_codigo:codigoConvite,p_confirmar:confirmar});
+ if(error){msg.textContent=error.code==='P0001'?error.message:'Não foi possível validar o convite.';return}
+ if(confirmar&&data.ativado){
+  form.hidden=aceite.hidden=el('ajuda').hidden=true;painel.hidden=false;
+  msg.textContent='Acesso profissional ativado. Entre no painel com seu e-mail e senha.';
+  await api.auth.signOut({scope:'local'});return;
+ }
+ form.hidden=true;aceite.hidden=false;el('ajuda').hidden=true;msg.textContent='';
+ el('empresa').textContent='Você entrará em '+data.empresa+' como profissional no cadastro de '+data.profissional+'. Confira os dados antes de aceitar.';
+}
+form.onsubmit=e=>{
+ e.preventDefault();
+ const criar=e.submitter?.value==='criar';
+ const email=form.elements.email.value.trim(),password=form.elements.senha.value;
+ if(criar&&password.length<8){msg.textContent='Use pelo menos 8 caracteres.';return}
+ tarefa(async()=>{
+  const {data,error}=await api.auth[criar?'signUp':'signInWithPassword']({email,password});
+  form.elements.senha.value='';
+  if(error){msg.textContent=criar?'Confira os dados. Se já tem conta, escolha Entrar.':'Confira o e-mail, a senha e a confirmação do cadastro.';return}
+  if(!data.session){msg.textContent='Confirme seu e-mail, depois reabra o convite original e escolha Entrar. Não crie uma barbearia.';return}
+  await validar(false);
+ });
+};
+el('confirmar').onclick=()=>tarefa(()=>validar(true));
+el('trocar').onclick=()=>tarefa(async()=>{await api.auth.signOut({scope:'local'});aceite.hidden=true;el('ajuda').hidden=form.hidden=false;msg.textContent='';form.reset()});
+})();
+</script></body></html>

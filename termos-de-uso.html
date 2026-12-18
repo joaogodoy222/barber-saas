@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Termos de Uso | Agendamento Online</title>
+    <link rel="stylesheet" href="css/cliente.css">
+    <link rel="stylesheet" href="css/tema.css">
+    <style>
+        .termos-uso { width: min(820px, calc(100% - 32px)); margin: 40px auto; }
+        .termos-card { padding: clamp(22px, 5vw, 42px); border: 1px solid rgba(127,127,127,.22); border-radius: 22px; background: var(--cor-card, rgba(127,127,127,.06)); }
+        .termos-card h1 { margin-top: 0; }
+        .termos-card h2 { margin-top: 30px; font-size: 1.12rem; }
+        .termos-card p, .termos-card li { line-height: 1.65; }
+        .termos-card ul { padding-left: 22px; }
+        .termos-voltar { display: inline-block; margin-bottom: 20px; color: inherit; font-weight: 700; }
+        .termos-nota { margin-top: 30px; padding: 14px 16px; border-radius: 12px; background: rgba(127,127,127,.10); font-size: .9rem; }
+    </style>
+</head>
+<body>
+    <main class="termos-uso">
+        <a class="termos-voltar" href="index.html">← Voltar ao agendamento</a>
+
+        <article class="termos-card">
+            <span class="etiqueta">TERMOS DE USO</span>
+            <h1>Termos de Uso do Agendamento Online</h1>
+
+            <p>
+                Estes Termos estabelecem as condições básicas para utilização
+                do sistema de agendamento online disponibilizado pelo
+                estabelecimento responsável pelo atendimento.
+            </p>
+
+            <h2>1. Finalidade do sistema</h2>
+            <p>
+                O sistema permite consultar serviços e horários disponibilizados
+                pelo estabelecimento, realizar agendamentos e, quando disponível,
+                consultar, reagendar ou cancelar um horário já registrado.
+            </p>
+
+            <h2>2. Responsabilidade pelas informações</h2>
+            <p>
+                O usuário deve fornecer informações verdadeiras e atualizadas,
+                especialmente nome e meio de contato, e é responsável pelos
+                dados informados durante o agendamento.
+            </p>
+
+            <h2>3. Disponibilidade de horários</h2>
+            <p>
+                Os horários exibidos dependem da agenda, profissionais, serviços
+                e regras configuradas pelo estabelecimento. A disponibilidade
+                pode mudar enquanto o agendamento ainda não tiver sido
+                confirmado pelo sistema.
+            </p>
+
+            <h2>4. Confirmação do agendamento</h2>
+            <p>
+                O horário somente é considerado reservado após a conclusão do
+                fluxo e a exibição da confirmação de que o agendamento foi
+                registrado com sucesso.
+            </p>
+
+            <h2>5. Reagendamento e cancelamento</h2>
+            <p>
+                Quando essas opções estiverem disponíveis, o usuário poderá
+                reagendar ou cancelar o atendimento pelas funcionalidades
+                oferecidas no próprio sistema. Regras comerciais específicas,
+                como antecedência mínima, atrasos, faltas ou cobranças, poderão
+                ser definidas e informadas pelo estabelecimento.
+            </p>
+
+            <h2>6. Serviços e valores</h2>
+            <p>
+                Descrições, duração estimada, preços e demais informações dos
+                serviços são cadastrados pelo estabelecimento. Eventuais
+                condições específicas do atendimento devem ser confirmadas
+                diretamente com o estabelecimento responsável.
+            </p>
+
+            <h2>7. Uso adequado</h2>
+            <p>
+                Não é permitido utilizar o sistema de forma abusiva, automatizada
+                ou com a finalidade de prejudicar sua disponibilidade, segurança,
+                outros usuários ou o estabelecimento. Medidas de segurança podem
+                limitar tentativas excessivas ou comportamento suspeito.
+            </p>
+
+            <h2>8. Dados pessoais e privacidade</h2>
+            <p>
+                O tratamento dos dados pessoais utilizados no agendamento é
+                explicado na Política de Privacidade disponibilizada junto ao
+                sistema. O estabelecimento onde o atendimento é realizado é
+                responsável pelos dados de seus próprios clientes, conforme
+                aplicável ao seu funcionamento.
+            </p>
+
+            <h2>9. Funcionamento e indisponibilidades</h2>
+            <p>
+                O sistema pode sofrer interrupções temporárias decorrentes de
+                manutenção, falhas técnicas, indisponibilidade de fornecedores
+                ou outros eventos fora do funcionamento normal. Não há garantia
+                de disponibilidade ininterrupta.
+            </p>
+
+            <h2>10. Alterações</h2>
+            <p>
+                Estes Termos podem ser atualizados para refletir mudanças nas
+                funcionalidades, nas regras aplicáveis ou na legislação. A
+                versão publicada nesta página será a versão vigente.
+            </p>
+
+            <p class="termos-nota">
+                Última atualização: setembro de 2026.
+            </p>
+        </article>
+    </main>
+
+    <script src="js/tema.js"></script>
+    <script>
+        const parametrosRetorno = new URLSearchParams(location.search);
+        const slugRetorno = parametrosRetorno.get("barbearia") || parametrosRetorno.get("slug");
+        if (slugRetorno) {
+            document.querySelector('a[href="index.html"]').href =
+                "index.html?barbearia=" + encodeURIComponent(slugRetorno);
+        }
+    </script>
+</body>
+</html>
