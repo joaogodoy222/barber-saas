@@ -1,3 +1,210 @@
+// EasyGend | Verificação em duas etapas com Supabase Auth
+const egSeguranca = (() => {
+    "use strict";
+    const auth = supabaseV2.auth;
+    let ativo = null;
+    function resultado(r) {
+        if (r?.error || !r?.data) throw new Error("Falha ao validar a sessão.");
+        return r.data;
+    }
+    async function estado(conta) {
+        const usuario = resultado(await auth.getUser()).user;
+        if (!conta || usuario?.id !== conta) throw new Error("A conta mudou.");
+        const fatores = (usuario.factors || []).filter(f => f.status === "verified");
+        const nivel = resultado(await auth.mfa.getAuthenticatorAssuranceLevel());
+        const atual = resultado(await auth.getSession()).session;
+        if (atual?.user?.id !== conta) throw new Error("Sessão encerrada.");
+        return {
+            fatores: fatores.filter(f => f.factor_type === "totp"),
+            pendente: (fatores.length > 0 || nivel.nextLevel === "aal2") && nivel.currentLevel !== "aal2",
+            forte: nivel.currentLevel === "aal2", atual
+        };
+    }
+    function abrir(conta, ajustes = false) {
+        if (ativo) return ativo;
+        ativo = fluxo(conta, ajustes).finally(() => { ativo = null; });
+        return ativo;
+    }
+    async function fluxo(conta, ajustes) {
+        let inicio;
+        try {
+            inicio = await estado(conta);
+            if (!ajustes && !inicio.pendente) return inicio.atual;
+        } catch { inicio = null; }
+        const d = document.createElement("dialog");
+        d.id = "eg67";
+        d.setAttribute("aria-labelledby", "eg67-titulo");
+        d.innerHTML = `
+        <style>
+        #eg67{box-sizing:border-box;color-scheme:light;margin:auto;padding:0;width:min(420px,94vw);max-height:92dvh;border:0;border-radius:20px;background:white;color:#172443;box-shadow:0 20px 65px #11285044;font:15px/1.48 system-ui;text-align:left;overflow:auto}
+        #eg67::backdrop{background:#091735aa;backdrop-filter:blur(4px)}
+        #eg67 form{display:grid;gap:13px;padding:clamp(18px,5vw,28px);margin:0}
+        #eg67 h2{font:700 23px/1.16 system-ui;letter-spacing:-.6px;color:#172443;margin:0}
+        #eg67 p{font:inherit;color:#495976;margin:0}
+        #eg67 small{font-size:11px;font-weight:800;color:#2e56b3;letter-spacing:1.5px}
+        #eg67 section{display:grid;gap:12px;min-width:0}
+        #eg67 button,#eg67 input,#eg67 select{width:100%;min-height:44px;box-sizing:border-box;font:600 15px system-ui;border-radius:10px;padding:10px;border:1px solid #d0d9ec;color:#1a335b;background:#fff}
+        #eg67 input{text-align:center;font:600 22px monospace;letter-spacing:6px}
+        #eg67 button{cursor:pointer}#eg67 button:disabled{opacity:.55}
+        #eg67 .principal{background:#254fc5;color:white;border-color:#254fc5}
+        #eg67 .remover{color:#a32b36}
+        #eg67 img{margin:auto;width:min(200px,80%);height:auto}
+        #eg67 code{display:block;overflow-wrap:anywhere;padding:10px;background:#eff4fe}
+        #eg67 [role=alert]{color:#a32b36;font-size:14px}
+        #eg67 [role=alert]:empty{display:none}
+        </style>
+        <form><small>EASYGEND · SEGURANÇA</small><h2 id="eg67-titulo"></h2>
+        <section></section><p role="alert"></p><footer></footer></form>`;
+        document.body.append(d);
+        const form=d.querySelector("form"), corpo=d.querySelector("section"), msg=d.querySelector("[role=alert]");
+        const rodape=d.querySelector("footer");
+        let novo=null, ocupado=false, enviar=null, bloqueado=!ajustes, encerrar;
+        const pronto = new Promise(resolve => encerrar=resolve);
+        function sair(valor=null) {
+            if (!d.isConnected) return;
+            d.close(); d.replaceChildren(); d.remove(); encerrar(valor);
+        }
+        function linha(tag, texto, pai=corpo) {
+            const item=document.createElement(tag); item.textContent=texto; pai.append(item); return item;
+        }
+        function pagina(titulo, texto) {
+            d.querySelector("h2").textContent=titulo;
+            corpo.replaceChildren(); rodape.replaceChildren(); msg.textContent=""; enviar=null;
+            linha("p", texto); d.scrollTop=0;
+        }
+        async function executar(fn) {
+            if (ocupado || !d.isConnected) return;
+            ocupado=true; msg.textContent="";
+            d.querySelectorAll("button,input,select").forEach(el=>el.disabled=true);
+            try { await fn(); }
+            catch { msg.textContent="Não foi possível concluir. Confira sua conexão e tente novamente."; }
+            finally {
+                ocupado=false; d.querySelectorAll("button,input,select").forEach(el=>el.disabled=false);
+                d.querySelector("input")?.focus();
+            }
+        }
+        function botao(nome, acao, estilo="", pai=corpo) {
+            const b=linha("button",nome,pai); b.type="button"; b.className=estilo;
+            b.onclick=()=>executar(acao); return b;
+        }
+        async function cancelar() {
+            if (bloqueado) {
+                const r=await auth.signOut({scope:"local"});
+                if (r.error) throw r.error;
+                sair(); window.location.replace(window.location.pathname); return;
+            }
+            if (novo) {
+                const id=novo; novo=null;
+                try { await auth.mfa.unenroll({factorId:id}); } catch {}
+            }
+            sair();
+        }
+        function fim() { botao(bloqueado?"Sair da conta":novo?"Cancelar ativação":"Fechar",cancelar,"",rodape); }
+        d.oncancel=e=>{ e.preventDefault(); if(!bloqueado) executar(cancelar); };
+        form.onsubmit=e=>{e.preventDefault(); if(enviar) executar(enviar);};
+        function codigo(identificador, sucesso, texto="Confirmar código") {
+            const label=linha("label","Código de 6 dígitos");
+            const input=linha("input","",label);
+            input.type="text"; input.inputMode="numeric"; input.pattern="[0-9]{6}";
+            input.autocomplete="one-time-code"; input.maxLength=6; input.required=true;
+            enviar=async()=>{
+                const code=input.value.trim(); input.value="";
+                if(!/^[0-9]{6}$/.test(code)){ msg.textContent="Digite os seis números do aplicativo.";return; }
+                const fator=identificador();
+                const atual=resultado(await auth.getSession()).session;
+                if(atual?.user?.id!==conta || !d.isConnected) throw Error();
+                const r=await auth.mfa.challengeAndVerify({factorId:fator,code});
+                if(r.error){
+                    msg.textContent=r.error.status===429?"Aguarde antes de tentar de novo.":"Código recusado ou expirado. Aguarde um novo código no aplicativo.";
+                    return;
+                }
+                if (!d.isConnected) return;
+                if (novo===fator) {
+                    novo=null;
+                    pagina("Verificação recebida","Aguarde a confirmação da sessão.");
+                    botao("Consultar novamente",recarregar);
+                    fim();
+                }
+                const e=await estado(conta);
+                if(!e.forte || !e.fatores.some(f=>f.id===fator)) throw Error();
+                await sucesso(e);
+            };
+            const b=linha("button",texto);b.type="submit";b.className="principal";fim();
+        }
+        const nome=(f,i)=>f.friendly_name || "Autenticador "+(i+1);
+        function desafiar(e) {
+            bloqueado=true;
+            pagina("Confirme sua entrada","Abra o aplicativo autenticador e informe o código do EasyGend.");
+            if(!e.fatores.length){
+                linha("p","Não encontrei um autenticador compatível. Solicite ajuda ao responsável pela conta.");
+                botao("Tentar de novo",recarregar);fim();return;
+            }
+            const seletor=linha("select","");seletor.setAttribute("aria-label","Autenticador");
+            e.fatores.forEach((f,i)=>linha("option",nome(f,i),seletor).value=f.id);
+            if(e.fatores.length===1)seletor.hidden=true;
+            linha("p","Perdeu o celular? Use o autenticador de reserva ou solicite a recuperação ao suporte. Nunca compartilhe códigos.");
+            codigo(()=>seletor.value, s=>{ if(ajustes){bloqueado=false;gerenciar(s);}else sair(s.atual); },"Entrar");
+        }
+        async function adicionar(){
+            const e=await estado(conta);
+            if(e.pendente) return desafiar(e);
+            const r=await supabaseV2.rpc("eg_mfa_pronto_v1");
+            if (!d.isConnected || r.error || r.data!==true) {
+                msg.textContent="A proteção no servidor ainda não está disponível. Tente novamente mais tarde.";return;
+            }
+            const nomeLivre=e.fatores.length ? 'Reserva' : 'Principal';
+            const item=resultado(await auth.mfa.enroll({factorType:"totp",issuer:"EasyGend",friendlyName:nomeLivre+" · "+new Date().toLocaleString("pt-BR")}));
+            if(!d.isConnected)return;
+            novo=item.id;
+            pagina("Vincule o aplicativo","No autenticador, leia o QR Code. Se estiver no mesmo celular, use a chave abaixo. Nunca envie uma foto desta tela.");
+            if(/^data:image\/svg\+xml[,;]/i.test(item.totp.qr_code)){
+                const img=linha("img",""); img.alt="QR Code de ativação"; img.src=item.totp.qr_code;
+            }
+            const detalhes=linha("details","");linha("summary","Mostrar chave de configuração",detalhes);
+            linha("code",item.totp.secret,detalhes);
+            codigo(()=>item.id,s=>gerenciar(s,"Autenticador confirmado."),"Ativar proteção");
+        }
+        function remover(e,f,i) {
+            const ultimo=e.fatores.length===1;
+            pagina(ultimo?"Desativar a proteção?":"Remover autenticador?",
+                (ultimo?"Sem este fator, a entrada usará apenas a senha. ":"Você vai remover "+nome(f,i)+". ")+"Confirme com um código atual.");
+            const op=linha("select","");op.setAttribute("aria-label","Confirmar usando");
+            e.fatores.forEach((v,n)=>linha("option",nome(v,n),op).value=v.id);
+            codigo(()=>op.value,async ()=>{
+                resultado(await auth.mfa.unenroll({factorId:f.id}));
+                const r=await auth.refreshSession();
+                if (r.error) { window.location.reload();return; }
+                await recarregar();
+            },ultimo?"Confirmar desativação":"Confirmar remoção");
+        }
+        function gerenciar(e,aviso="") {
+            if (e.pendente) return desafiar(e);
+            const n=e.fatores.length;
+            pagina("Verificação em duas etapas",aviso|| (n?"Proteção ativa.":"Adicione um código temporário à senha para proteger seu acesso."));
+            linha("p",n>1?"Guarde o segundo autenticador em outro dispositivo seguro.":"Cadastre também um autenticador de reserva em outro dispositivo. A redefinição de senha não substitui o segundo fator.");
+            if(n<2)botao(n?"Adicionar reserva":"Configurar autenticador",adicionar,"principal");
+            e.fatores.forEach((f,i)=>botao("Remover "+nome(f,i),()=>remover(e,f,i),"remover"));
+            fim();
+        }
+        async function recarregar() {
+            const e=await estado(conta);
+            if(e.pendente)desafiar(e);else if(ajustes)gerenciar(e);else sair(e.atual);
+        }
+        d.showModal();
+        if (!inicio) {
+            pagina("Confira a conexão","Não foi possível confirmar a segurança da conta.");
+            botao("Tentar de novo",recarregar,"principal");fim();
+        } else if(ajustes) gerenciar(inicio);else desafiar(inicio);
+        d.querySelector("input")?.focus();
+        const listener=auth.onAuthStateChange((ev,s)=>{
+            if(ev==="SIGNED_OUT" || (s?.user?.id && s.user.id!==conta)) sair();
+        });
+        try { return await pronto; }
+        finally { listener.data.subscription.unsubscribe(); }
+    }
+    return { abrir };
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
 
     // =====================================================
@@ -350,6 +557,16 @@ document.addEventListener("DOMContentLoaded", function () {
         aplicarInterfacePorPapel();
 
         atualizarVersao();
+        const painelInicial = document.querySelector("#pagina-visao-geral");
+        if (painelInicial && obterPapelAtual() === "admin" && !document.getElementById("eg67-conta")) {
+            const seguranca = document.createElement("button");
+            seguranca.id = "eg67-conta";
+            seguranca.type = "button";
+            seguranca.style.cssText = "padding:10px 14px;border-radius:10px;border:1px solid #8794b7;color:inherit;background:transparent;cursor:pointer;font-weight:600;margin:14px 0";
+            seguranca.textContent = "Segurança da conta";
+            seguranca.onclick = () => egSeguranca.abrir(session.user.id, true);
+            painelInicial.append(seguranca);
+        }
 
         if (window.permissoesSaaS?.carregar) {
             await window.permissoesSaaS.carregar(true);
@@ -457,8 +674,13 @@ document.addEventListener("DOMContentLoaded", function () {
             return false;
         }
 
-        usuarioAtual =
-            session.user;
+        session = await egSeguranca.abrir(session.user.id);
+        if (!session) return false;
+        if (window.eg67Recuperacao) {
+            window.dispatchEvent(new Event("eg67:recuperar"));
+            return false;
+        }
+        usuarioAtual = session.user;
 
         let possuiBarbearia = false;
 
@@ -2439,6 +2661,20 @@ document.addEventListener("DOMContentLoaded", function () {
                     "#easygend-menu-conta-sair"
                 );
 
+            if (botaoLogout && obterPapelAtual()==="admin") {
+                const proteger = document.createElement("button");
+                proteger.type = "button";
+                proteger.setAttribute("role","menuitem");
+                proteger.style.cssText = botaoLogout.style.cssText;
+                proteger.style.color="#b6caff";
+                proteger.textContent="Segurança da conta";
+                proteger.onclick=()=>{
+                    fecharMenuConta();
+                    egSeguranca.abrir(usuarioAtual.id,true);
+                };
+                botaoLogout.before(proteger);
+                posicionarMenuConta();
+            }
             botaoLogout?.addEventListener(
                 "mouseenter",
                 function () {
@@ -3463,6 +3699,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     true
                 );
 
+                window.eg67Recuperacao = false;
                 formNovaSenha.reset();
                 limparParametrosRecuperacao();
                 try {
@@ -3510,6 +3747,7 @@ document.addEventListener("DOMContentLoaded", function () {
         (evento) => {
 
             if (evento === "PASSWORD_RECOVERY") {
+                window.eg67Recuperacao = true;
 
                 mostrarSomente(
                     blocoNovaSenha
@@ -3519,6 +3757,8 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
 
+    window.eg67Recuperacao = Boolean(window.eg67Recuperacao || fluxoRecuperacaoNaUrl());
+    window.addEventListener("eg67:recuperar",()=>mostrarSomente(blocoNovaSenha));
     abrirNovaSenhaSeNecessario();
 
 })();

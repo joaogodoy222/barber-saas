@@ -1,3 +1,8 @@
+// A reserva pública tem uma sessão própria, sem tokens do painel administrativo.
+const egAgendaVisitante = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "eg-agenda-visitante" }
+});
+
 const estadoAgendamento = {
     etapa: 1,
     servicos: [],
@@ -525,7 +530,7 @@ async function carregarBarbeariaPublica() {
         data: dadosBarbearia,
         error
     } =
-        await supabaseV2
+        await egAgendaVisitante
             .rpc(
                 "obter_barbearia_publica",
                 {
@@ -746,7 +751,7 @@ const inputClienteCienciaPrivacidade =
 
 async function carregarServicos() {
 
-    const { data: servicos, error } = await supabaseV2
+    const { data: servicos, error } = await egAgendaVisitante
         .rpc(
             "listar_servicos_publico",
             {
@@ -1483,7 +1488,7 @@ async function finalizarAgendamento() {
     const {
         data: respostaSegura,
         error
-    } = await supabaseV2.functions.invoke(
+    } = await egAgendaVisitante.functions.invoke(
         "criar-agendamento-publico-seguro",
         {
             body: {
@@ -1730,7 +1735,7 @@ async function carregarProfissionais() {
     const {
         data: vinculos,
         error
-    } = await supabaseV2
+    } = await egAgendaVisitante
         .rpc(
             "listar_profissional_servicos_publico",
             {
@@ -1828,7 +1833,7 @@ async function carregarProfissionais() {
             data: profissionaisDaBarbearia,
             error: erroProfissionaisDaBarbearia
         } =
-            await supabaseV2
+            await egAgendaVisitante
                 .rpc(
                     "listar_profissionais_publico",
                     {
@@ -2047,7 +2052,7 @@ async function carregarCalendario() {
 
 
     const { data: horarios, error } =
-        await supabaseV2
+        await egAgendaVisitante
             .rpc(
                 "listar_horarios_profissional_publico",
                 {
@@ -2119,7 +2124,7 @@ async function carregarCalendario() {
         data: excecoes,
         error: erroExcecoes
     } =
-        await supabaseV2
+        await egAgendaVisitante
             .rpc(
                 "listar_excecoes_expediente_publico",
                 {
@@ -2591,7 +2596,7 @@ async function carregarHorariosDisponiveis() {
         data: excecoesData,
         error: erroExcecaoData
     } =
-        await supabaseV2
+        await egAgendaVisitante
             .rpc(
                 "listar_excecoes_expediente_publico",
                 {
@@ -2659,7 +2664,7 @@ async function carregarHorariosDisponiveis() {
     let {
         data: expedientes,
         error: erroExpediente
-    } = await supabaseV2
+    } = await egAgendaVisitante
         .rpc(
             "listar_horarios_profissional_publico",
             {
@@ -2761,7 +2766,7 @@ async function carregarHorariosDisponiveis() {
     const {
         data: ocupacoes,
         error: erroOcupacoes
-    } = await supabaseV2.rpc(
+    } = await egAgendaVisitante.rpc(
         "ocupacoes_agenda",
         {
             p_profissional_id:
@@ -3381,7 +3386,7 @@ async function carregarMeuAgendamento() {
     }
 
     const { data, error } =
-        await supabaseV2.rpc(
+        await egAgendaVisitante.rpc(
             "obter_agendamento_cliente_publico",
             {
                 p_barbearia_id:
@@ -3444,7 +3449,7 @@ async function cancelarAgendamentoCliente() {
         "Cancelando seu agendamento...";
 
     const { error } =
-        await supabaseV2.rpc(
+        await egAgendaVisitante.rpc(
             "cancelar_agendamento_cliente_publico",
             {
                 p_barbearia_id:
@@ -3593,7 +3598,7 @@ async function confirmarReagendamentoCliente() {
         "Verificando disponibilidade...";
 
     const { error } =
-        await supabaseV2.rpc(
+        await egAgendaVisitante.rpc(
             "reagendar_agendamento_cliente_publico",
             {
                 p_barbearia_id:
