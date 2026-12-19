@@ -1836,7 +1836,7 @@
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7.5V12l3 1.8"></path></svg>
                         </span>
                         <div>
-                            <small>A receber</small>
+                            <small>Previsto em agenda</small>
                             <strong id="fin-kpi-receber">R$ 0,00</strong>
                             <span>Agendamentos ainda não concluídos</span>
                         </div>
@@ -2725,7 +2725,7 @@
                     if(linhas.length===total)break;
                     if(linhas.length>total||lote.linhas.length!==MOVIMENTACOES_POR_PAGINA)throw Error('Consulta parcial');
                 }
-                const resumo=[['Faturamento (R$)',r.faturamento],['A receber (R$)',r.aReceber],['Ticket médio (R$)',r.ticket],['Concluídos',r.concluidos],['Cancelados',r.cancelados],['Agendamentos',r.total]];
+                const resumo=[['Faturamento (R$)',r.faturamento],['Previsto em agenda (R$)',r.aReceber],['Ticket médio (R$)',r.ticket],['Concluídos',r.concluidos],['Cancelados',r.cancelados],['Agendamentos',r.total]];
                 const dataBR=d=>d.split('-').reverse().join('/');
                 const blob=await FormatosEasy.gerar(tipo,dataBR(de)+' a '+dataBR(ate)+' · '+nome,resumo,linhas);
                 verificar();
@@ -5237,23 +5237,23 @@ function renderizarTabela(painel, analise) {
             <div>
                 <div class="comissoes-kicker">COMISSÕES AUTOMÁTICAS</div>
                 <h2>Comissões dos profissionais</h2>
-                <p>Mês atual · somente atendimentos concluídos.</p>
+                <p>Mês atual · serviços concluídos. Inclui comissões já pagas. A taxa atual se aplica aos atendimentos sem fechamento.</p>
             </div>
         </div>
 
         <div class="comissoes-resumo">
             <div class="comissoes-card">
-                <span>Faturamento da equipe</span>
+                <span>Serviços da equipe</span>
                 <strong>${moeda(analise.faturamento)}</strong>
             </div>
 
             <div class="comissoes-card">
-                <span>Comissões a pagar</span>
+                <span>Comissões calculadas</span>
                 <strong>${moeda(analise.comissao)}</strong>
             </div>
 
             <div class="comissoes-card">
-                <span>Líquido da barbearia</span>
+                <span>Serviços menos comissões</span>
                 <strong>${moeda(analise.liquido)}</strong>
             </div>
         </div>
@@ -5266,9 +5266,9 @@ function renderizarTabela(painel, analise) {
                             <thead>
                                 <tr>
                                     <th>Profissional</th>
-                                    <th>Comissão</th>
-                                    <th>Faturamento</th>
-                                    <th>A pagar</th>
+                                    <th>Taxa atual</th>
+                                    <th>Serviços</th>
+                                    <th>Comissão calculada</th>
                                     <th>Líquido</th>
                                 </tr>
                             </thead>
@@ -5733,8 +5733,8 @@ async function buscarFechamentosPeriodo(inicio, fim) {
         .from("fechamentos_comissoes")
         .select("id,profissional_id,periodo_inicio,periodo_fim,percentual_comissao,faturamento_base,valor_comissao,status,pago_em,criado_em,agendamento_ids")
         .eq("barbearia_id", barbeariaId())
-        .lte("periodo_inicio", fim)
-        .gte("periodo_fim", inicio);
+        .gte("periodo_inicio", inicio)
+        .lte("periodo_fim", fim);
 
     if (error) throw error;
     return data || [];
@@ -5801,16 +5801,9 @@ function calcular(profissionais, gerais, pendentes, fechamentos) {
                     new Date(a.pago_em || a.criado_em || 0)
                 );
 
-            const jaFechadosNoPeriodo = fechamentosRelacionados.reduce(
-                (total, fechamento) =>
-                    total +
-                    (
-                        Array.isArray(fechamento.agendamento_ids)
-                            ? fechamento.agendamento_ids.length
-                            : 0
-                    ),
-                0
-            );
+            const idsFechados = fechamentosRelacionados.flatMap(f =>
+                Array.isArray(f.agendamento_ids) ? f.agendamento_ids : []);
+            const jaFechadosNoPeriodo = new Set(idsFechados).size;
 
             return {
                 id: profissional.id,
@@ -5836,6 +5829,7 @@ function calcular(profissionais, gerais, pendentes, fechamentos) {
                     pendente?.valor_comissao_pendente ?? "0.00"
                 ),
                 jaFechadosNoPeriodo,
+                possuiRepeticao: idsFechados.length !== jaFechadosNoPeriodo,
                 fechamentosRelacionados,
                 fechamentosPendentes,
                 fechamentosPagos
@@ -5925,6 +5919,15 @@ async function registrarFechamento(item, inicio, fim) {
         return;
     }
 
+    if (agendamentoIds.length !== item.atendimentosNovos ||
+        Number(resumoAtual.atendimentos_pendentes) !== item.atendimentosNovos ||
+        decimalParaCentavos(resumoAtual.valor_comissao_pendente) !== decimalParaCentavos(item.comissaoNova) ||
+        decimalParaCentavos(resumoAtual.faturamento_pendente) !== decimalParaCentavos(item.faturamentoNovo) ||
+        Number(resumoAtual.percentual_comissao) !== item.percentual) {
+        alert("Os dados mudaram. Confira os totais atualizados antes de fechar.");
+        return;
+    }
+
     const { error } = await supabaseV2
         .from("fechamentos_comissoes")
         .insert({
@@ -5941,8 +5944,12 @@ async function registrarFechamento(item, inicio, fim) {
         });
 
     if (error) {
-        if (String(error.message || "").toLowerCase().includes("duplicate")) {
-            alert("Esse fechamento já foi registrado.");
+        if (String(error.message).includes("EG96_")) {
+            alert("Há atendimentos já fechados ou dados alterados. Atualize e confira o período antes de continuar.");
+            return;
+        }
+        if (error.code==="23505" || String(error.message || "").toLowerCase().includes("duplicate")) {
+            alert("Já existe um fechamento para essas datas. Para novas comissões, selecione outro intervalo que inclua os atendimentos pendentes.");
             return;
         }
         throw error;
@@ -5952,6 +5959,7 @@ async function registrarFechamento(item, inicio, fim) {
 async function marcarPendenciasComoPagas(item) {
     const pendencias = item?.fechamentosPendentes || [];
     const ids = pendencias.map(fechamento => fechamento.id).filter(Boolean);
+    const periodos = pendencias.map(f => dataBr(f.periodo_inicio)+" a "+dataBr(f.periodo_fim)+" • "+moeda(f.valor_comissao)).join("\n");
 
     if (!ids.length) return;
 
@@ -5961,7 +5969,7 @@ async function marcarPendenciasComoPagas(item) {
 
     const confirmar = window.confirm(
         `Marcar ${ids.length === 1 ? "a comissão" : "as comissões"} de ${item.nome} como ${ids.length === 1 ? "paga" : "pagas"}?\n\n` +
-        `Fechamentos pendentes: ${ids.length}\n` +
+        `Fechamentos pendentes: ${ids.length}\n${periodos}\n` +
         `Valor total: ${moeda(total)}`
     );
 
@@ -5969,7 +5977,7 @@ async function marcarPendenciasComoPagas(item) {
 
     const agora = new Date().toISOString();
 
-    const { error } = await supabaseV2
+    const { data: pagos, error } = await supabaseV2
         .from("fechamentos_comissoes")
         .update({
             status: "pago",
@@ -5977,12 +5985,21 @@ async function marcarPendenciasComoPagas(item) {
             atualizado_em: agora
         })
         .eq("barbearia_id", barbeariaId())
-        .in("id", ids);
+        .eq("status", "pendente")
+        .in("id", ids)
+        .select("id");
 
     if (error) throw error;
+    if (pagos?.length !== ids.length) alert("O status de um ou mais fechamentos mudou. Confira a lista atualizada.");
 }
 
 function statusPeriodo(item) {
+    if (item.possuiRepeticao) {
+        return '<span class="fechamento-comissoes-status pendente">Atendimento repetido no histórico. Confira os comprovantes.</span>';
+    }
+    if (item.atendimentosPeriodo > item.atendimentosNovos + item.jaFechadosNoPeriodo) {
+        return '<span class="fechamento-comissoes-status aberto">Amplie o período para ver todos os fechamentos</span>';
+    }
     if (item.atendimentosNovos > 0 && item.fechamentosPendentes.length > 0) {
         return `<span class="fechamento-comissoes-status pendente">Novas + pagamento pendente</span>`;
     }
@@ -5999,6 +6016,9 @@ function statusPeriodo(item) {
         return `<span class="fechamento-comissoes-status pago">Pago</span>`;
     }
 
+    if (item.atendimentosPeriodo > 0 && !item.fechamentosRelacionados.length) {
+        return '<span class="fechamento-comissoes-status aberto">Amplie o período para ver o fechamento</span>';
+    }
     if (item.jaFechadosNoPeriodo > 0) {
         return `<span class="fechamento-comissoes-status pago">Fechado</span>`;
     }
@@ -6021,7 +6041,7 @@ function acaoPeriodo(item, indice) {
         `);
     }
 
-    if (item.fechamentosPendentes.length > 0) {
+    if (!item.possuiRepeticao && item.fechamentosPendentes.length > 0) {
         acoes.push(`
             <button
                 type="button"
@@ -6165,7 +6185,7 @@ async function renderizar(inicioSelecionado, fimSelecionado, profissionalSelecio
                 <div>
                     <div class="fechamento-comissoes-kicker">FECHAMENTO DE COMISSÕES</div>
                     <h2>Fechar e controlar pagamentos</h2>
-                    <p>Use o período e o profissional para consultar, fechar e dar baixa nas comissões.</p>
+                    <p>Os totais usam as datas dos serviços. Para consultar ou marcar um fechamento como pago, inclua o período inteiro dele no filtro.</p>
                 </div>
             </div>
 
@@ -6194,7 +6214,7 @@ async function renderizar(inicioSelecionado, fimSelecionado, profissionalSelecio
 
             <div class="fechamento-comissoes-resumo">
                 <div class="fechamento-comissoes-card">
-                    <span>Faturamento do período</span>
+                    <span>Serviços do período</span>
                     <strong>${moeda(analise.faturamento)}</strong>
                 </div>
                 <div class="fechamento-comissoes-card">
@@ -6202,7 +6222,7 @@ async function renderizar(inicioSelecionado, fimSelecionado, profissionalSelecio
                     <strong>${moeda(analise.comissao)}</strong>
                 </div>
                 <div class="fechamento-comissoes-card">
-                    <span>Líquido da barbearia</span>
+                    <span>Serviços menos comissões</span>
                     <strong>${moeda(analise.liquido)}</strong>
                 </div>
             </div>
@@ -6219,7 +6239,7 @@ async function renderizar(inicioSelecionado, fimSelecionado, profissionalSelecio
                                 <thead>
                                     <tr>
                                         <th>Profissional</th>
-                                        <th>Percentual</th>
+                                        <th>Taxa atual</th>
                                         <th>Faturamento</th>
                                         <th>Comissão</th>
                                         <th>Status</th>
@@ -6288,7 +6308,9 @@ async function renderizar(inicioSelecionado, fimSelecionado, profissionalSelecio
                     await renderizar(inicio, fim, selecionadoValido);
                 } catch (erro) {
                     console.error("Erro ao marcar comissão como paga:", erro);
-                    alert("Não foi possível registrar o pagamento.");
+                    alert(String(erro?.message || "").includes("EG96_")
+                        ? "Fechamento com divergência. Confira os atendimentos e os pagamentos antes de prosseguir."
+                        : "Não foi possível confirmar o pagamento. Atualize e confira antes de repetir.");
                     botao.disabled = false;
                 }
             });
@@ -6359,6 +6381,7 @@ window.adminFechamentoComissoes = {
         { id: "visao-geral", rotulo: "Visão geral" },
         { id: "despesas", rotulo: "Despesas e lucro" },
         { id: "comandas", rotulo: "Comandas" },
+        { id: "caixa", rotulo: "Caixa" },
         { id: "comissoes", rotulo: "Comissões" },
         { id: "metas", rotulo: "Metas" },
         { id: "fechamentos", rotulo: "Fechamentos e relatórios" }
@@ -6573,6 +6596,66 @@ window.adminFechamentoComissoes = {
     }
 
     let chaveLoja, painel, mesAtual, ocupado=false;
+    // Conferência de entradas pela data local do pagamento. Não altera o caixa.
+    let painelCaixa;
+    function abrirCaixa(){
+        painelCaixa?.remove();
+        const loja=window.contextoSaaS?.obterBarbeariaId?.();
+        if (!loja || !pagina()) return;
+        const box=painelCaixa=document.createElement("section");
+        box.id="eg96-caixa";
+        box.dataset.easygendFinanceiroPainel="caixa";
+        box.innerHTML=`<style>
+         #eg96-caixa{border:1px solid #8797b655;border-radius:16px;padding:clamp(14px,3vw,26px);max-width:100%;color:inherit}
+         #eg96-caixa p{line-height:1.5;margin:10px 0;font-size:14px}
+         #eg96-caixa form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:18px 0}
+         #eg96-caixa label{display:grid;gap:6px;max-width:100%}
+         #eg96-caixa input,#eg96-caixa button{border:1px solid #8797b688;padding:10px 14px;background:transparent;color:inherit;min-width:0;border-radius:10px;font:inherit}
+         #eg96-caixa button{cursor:pointer;font-weight:bold}
+         #eg96-caixa dl{margin:15px 0}
+         #eg96-caixa dl div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #8797b644;padding:12px 0}
+         #eg96-caixa dl div:first-child{font-weight:700;font-size:1.14em}
+         #eg96-caixa dd{margin:0;font-variant-numeric:tabular-nums}
+        </style><h2>Conferência de caixa</h2>
+        <p>Entradas registradas no dia do pagamento, pelo horário da empresa. Uma comanda paga em partes pode aparecer em mais de um dia.</p>
+        <form><label>Data do recebimento<input type="date" required></label><button type="submit">Consultar</button></form>
+        <p role="status"></p><dl></dl>
+        <p>O total inclui pagamentos que geram crédito para o cliente. Não desconta despesas, taxas ou comissões. O valor em dinheiro não inclui troco inicial, suprimentos ou retiradas.</p>`;
+        pagina().append(box);
+        const campo=box.querySelector("input"),lista=box.querySelector("dl"),aviso=box.querySelector("[role=status]");
+        let versao=0;
+        function limpar(){versao++;lista.replaceChildren();aviso.textContent="";}
+        async function consultar(dia){
+            limpar();
+            const rodada=versao;
+            aviso.textContent="Conferindo recebimentos…";
+            const atual=()=>box.isConnected && versao===rodada && loja===window.contextoSaaS?.obterBarbeariaId?.();
+            try{
+                const {data,error}=await supabaseV2.rpc("eg96_conferencia_caixa",{p_loja:loja,p_dia:dia});
+                if (!atual()) return;
+                const campos={total:"Total recebido",dinheiro:"Dinheiro",pix:"Pix",debito:"Cartão de débito",credito:"Cartão de crédito",outros:"Outros"};
+                if(error || !data?.dia || (dia && data.dia!==dia) || !Number.isInteger(data.quantidade) ||
+                    Object.keys(campos).some(k=>data[k]==null || !Number.isFinite(Number(data[k])))) throw new Error();
+                campo.value=data.dia;
+                aviso.textContent=data.quantidade===0 ? "Nenhum pagamento registrado neste dia." :
+                    data.quantidade===1 ? "1 pagamento registrado." : data.quantidade+" pagamentos registrados.";
+                const moeda=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+                for(const [k,legenda] of Object.entries(campos)){
+                    const linha=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+                    dt.textContent=legenda;dd.textContent=moeda.format(Number(data[k]));
+                    linha.append(dt,dd);lista.append(linha);
+                }
+            }catch{
+                if(atual()) aviso.textContent="Não foi possível consultar o caixa. Confira seu acesso e tente novamente.";
+            }
+        }
+        campo.addEventListener("input",limpar);
+        box.querySelector("form").onsubmit=e=>{e.preventDefault();if(campo.value)consultar(campo.value)};
+        consultar(null);
+    }
+    document.addEventListener("saas:contexto-carregado",()=>{painelCaixa?.remove();if(abaAtual==="caixa") selecionarAba("visao-geral")});
+    document.addEventListener("admin:pagina-aberta",e=>{if(e.detail?.pagina==="financeiro"&&abaAtual==="caixa")abrirCaixa()});
+
     function abrirDespesas(){
         const loja=window.contextoSaaS?.obterBarbeariaId?.();
         if(!loja||ocupado)return;
@@ -6691,6 +6774,7 @@ window.adminFechamentoComissoes = {
         aplicarVisibilidade();
 
         if (aba === "despesas") abrirDespesas();
+        if (aba === "caixa") abrirCaixa();
         if (aba === "comandas") {
             window.adminFinanceiro?.carregar?.();
         } else if (aba === "comissoes") {
