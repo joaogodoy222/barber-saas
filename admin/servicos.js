@@ -87,6 +87,7 @@
 
     let botaoSalvarServico;
     let usoPlano = null;
+    let novoCadastro = null;
 
 
     // =====================================================
@@ -133,7 +134,7 @@
         const usoOriginal = usoResp.data || {};
         usoPlano = {
             ...usoOriginal,
-            plano: { ...(usoOriginal.plano || {}), nome: permissoes.em_teste ? "Teste gr\u00e1tis" : (permissoes.nome || usoOriginal.plano?.nome) },
+            plano: { ...(usoOriginal.plano || {}), nome: permissoes.teste?.em_teste ? "Teste gr\u00e1tis" : (permissoes.plano?.nome || usoOriginal.plano?.nome) },
             servicos: {
                 ...(usoOriginal.servicos || {}),
                 limite: permissoes?.limites?.servicos ?? null
@@ -718,6 +719,8 @@
     // =====================================================
 
     async function abrirNovoServico() {
+        const loja = obterBarbeariaId();
+        if (botaoSalvarServico.disabled || modalServico.classList.contains("ativo")) return;
 
         try {
             await carregarUsoPlano();
@@ -734,6 +737,8 @@
             return;
         }
 
+        if (loja !== obterBarbeariaId() || modalServico.classList.contains("ativo")) return;
+        novoCadastro = { loja, id: window.crypto.randomUUID() };
         formServico.reset();
 
 
@@ -771,6 +776,8 @@
     // =====================================================
 
     function abrirEdicaoServico(id) {
+        if (botaoSalvarServico.disabled) return;
+        novoCadastro = null;
 
         const servico =
             servicosCarregados.find(
@@ -858,6 +865,8 @@
     // =====================================================
 
     function fecharModal() {
+        if (botaoSalvarServico.disabled) return;
+        novoCadastro = null;
 
         if (!modalServico) {
             return;
@@ -991,110 +1000,6 @@
 
 
     // =====================================================
-    // VINCULAR SERVI\u00c7O AO PRIMEIRO PROFISSIONAL
-    // =====================================================
-
-    async function vincularServicoAoProfissionalUnico(
-        servicoIdCriado
-    ) {
-
-        if (!servicoIdCriado) {
-            return;
-        }
-
-
-        try {
-
-            const barbeariaId =
-                obterBarbeariaId();
-
-
-            const {
-                data: profissionais,
-                error: erroProfissionais
-            } =
-                await supabaseV2
-                    .from("profissionais")
-                    .select("id")
-                    .eq(
-                        "barbearia_id",
-                        barbeariaId
-                    )
-                    .eq(
-                        "ativo",
-                        true
-                    )
-                    .limit(2);
-
-
-            if (erroProfissionais) {
-
-                console.error(
-                    "Erro ao verificar profissionais do servi\u00e7o:",
-                    erroProfissionais
-                );
-
-                return;
-            }
-
-
-            // No onboarding existe apenas o profissional dono.
-            // Tamb\u00e9m ajuda barbearias solo sem interferir em equipes:
-            // se houver dois ou mais profissionais, o v\u00ednculo continua
-            // sendo escolhido manualmente na tela Profissionais.
-            if (
-                !profissionais ||
-                profissionais.length !== 1
-            ) {
-                return;
-            }
-
-
-            const {
-                error: erroVinculo
-            } =
-                await supabaseV2
-                    .from(
-                        "profissional_servicos"
-                    )
-                    .upsert(
-                        {
-                            profissional_id:
-                                profissionais[0].id,
-
-                            servico_id:
-                                servicoIdCriado,
-
-                            ativo:
-                                true
-                        },
-                        {
-                            onConflict:
-                                "profissional_id,servico_id"
-                        }
-                    );
-
-
-            if (erroVinculo) {
-
-                console.error(
-                    "Servi\u00e7o salvo, mas n\u00e3o foi poss\u00edvel vincul\u00e1-lo ao profissional:",
-                    erroVinculo
-                );
-            }
-
-
-        } catch (erro) {
-
-            console.error(
-                "Erro inesperado ao vincular servi\u00e7o ao profissional:",
-                erro
-            );
-        }
-    }
-
-
-    // =====================================================
     // SALVAR SERVI\u00c7O
     // =====================================================
 
@@ -1103,7 +1008,6 @@
     ) {
 
         event.preventDefault();
-
 
         const nome =
             servicoNome.value.trim();
@@ -1205,8 +1109,14 @@
         };
 
 
-        botaoSalvarServico.disabled =
-            true;
+        if (botaoSalvarServico.disabled) return;
+        const cadastro = novoCadastro;
+        const editando = Boolean(servicoId.value);
+        if (!editando && (!cadastro || cadastro.loja !== dadosServico.barbearia_id)) {
+            alert("A empresa mudou. Atualize a página antes de cadastrar o serviço.");
+            return;
+        }
+        botaoSalvarServico.disabled = true;
 
 
         botaoSalvarServico.textContent =
@@ -1218,12 +1128,6 @@
             let resultado;
 
             let servicoCriadoId = null;
-
-            const editando =
-                Boolean(
-                    servicoId.value
-                );
-
 
             if (editando) {
 
@@ -1248,19 +1152,22 @@
 
             } else {
 
-                resultado =
-                    await supabaseV2
-                        .from(
-                            "servicos_v2"
-                        )
-                        .insert(
-                            dadosServico
-                        )
-                        .select("id")
-                        .single();
-
+                resultado = await supabaseV2.rpc("eg_criar_servico_v1", {
+                    p_loja: cadastro.loja,
+                    p_id: cadastro.id,
+                    p_nome: nome,
+                    p_descricao: dadosServico.descricao,
+                    p_preco: preco,
+                    p_duracao: duracao,
+                    p_categoria: dadosServico.categoria,
+                    p_ativo: ativo,
+                    p_online: online
+                });
+                if (resultado.error) throw resultado.error;
+                if (resultado.data?.id !== cadastro.id ||
+                    typeof resultado.data.vinculado !== "boolean") throw new Error("EG_CONFERIR_SERVICO");
             }
-
+            if (dadosServico.barbearia_id !== obterBarbeariaId()) return;
 
             if (resultado.error) {
 
@@ -1292,17 +1199,12 @@
                 null;
 
 
-            if (!editando) {
-
-                await vincularServicoAoProfissionalUnico(
-                    servicoCriadoId
-                );
+            novoCadastro = null;
+            modalServico.classList.remove("ativo");
+            modalServico.setAttribute("aria-hidden", "true");
+            if (!editando && !resultado.data.vinculado) {
+                alert("Serviço salvo. Para receber agendamentos, abra Profissionais, edite quem atende e marque este serviço.");
             }
-
-
-            fecharModal();
-
-
             await carregarServicos();
 
 
@@ -1329,6 +1231,20 @@
 
 
         } catch (erro) {
+
+            if (!editando) {
+                if (dadosServico.barbearia_id !== obterBarbeariaId()) return;
+                const limite = mensagemLimitePlano(erro);
+                const msg = String(erro?.message || "");
+                alert(limite ||
+                    (erro?.code === "PGRST202" ? "O cadastro de serviços precisa da atualização 88 no Supabase." :
+                    erro?.code === "23505" || msg.includes("EG_CONFERIR_SERVICO") ? "Esse cadastro pode já ter sido salvo. Atualize a página e confira a lista antes de repetir." :
+                    msg.includes("ASSINATURA_INATIVA") ? "Confira a assinatura da empresa antes de salvar." :
+                    erro?.code === "42501" ? "Confira a permissão de administrador desta empresa." :
+                    "Não foi possível confirmar a gravação. Confira a lista antes de iniciar um novo cadastro."));
+                if (limite) await carregarUsoPlano().catch(() => {});
+                return;
+            }
 
             console.error(
                 "Erro inesperado ao salvar servi\u00e7o:",
