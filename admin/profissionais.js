@@ -10,6 +10,24 @@
     let profissionaisCarregados = [];
     let servicosCarregados = [];
     let vinculosCarregados = [];
+    let edicaoEquipe = null;
+    function iniciarEdicaoEquipe(profissional = null) {
+        edicaoEquipe = capturarCadastro(profissional);
+    }
+    function capturarCadastro(profissional) {
+        const catalogo = servicosCarregados.filter(s => s.ativo === true).map(s => s.id).sort();
+        return {
+            loja: profissional?.barbearia_id || obterBarbeariaId(),
+            id: profissional?.id || window.crypto.randomUUID(),
+            catalogo,
+            antes: profissional ? {
+                nome: profissional.nome, telefone: profissional.telefone ?? null,
+                ativo: profissional.ativo, comissao: Number(profissional.comissao_percentual),
+                servicos: vinculosCarregados.filter(v => v.profissional_id === profissional.id &&
+                    v.ativo === true && catalogo.includes(v.servico_id)).map(v => v.servico_id).sort()
+            } : null
+        };
+    }
 
     let elementosConfigurados = false;
     let carregandoProfissionais = false;
@@ -984,7 +1002,7 @@
                                     .map(
                                         servico => `
                                             <span class="profissional-servico-chip">
-                                                ${escaparHtml(servico.nome)}
+                                                ${escaparHtml(servico.nome)}${servico.ativo === true ? "" : " (inativo)"}
                                             </span>
                                         `
                                     )
@@ -1270,6 +1288,7 @@
         garantirCampoTelefone();
         garantirCampoComissao();
 
+        iniciarEdicaoEquipe();
         elementos.id.value =
             "";
 
@@ -1342,6 +1361,7 @@
         garantirCampoTelefone();
         garantirCampoComissao();
 
+        iniciarEdicaoEquipe(profissional);
         elementos.id.value =
             profissional.id;
 
@@ -1417,6 +1437,7 @@
 
 
     function fecharModal() {
+        edicaoEquipe = null;
 
         const elementos =
             obterElementos();
@@ -1433,70 +1454,6 @@
             "aria-hidden",
             "true"
         );
-
-    }
-
-
-    // =========================================================
-    // SALVAR VÍNCULOS
-    // =========================================================
-
-    async function salvarVinculosServicos(
-        profissionalId,
-        servicosSelecionados
-    ) {
-
-        const {
-            error: erroExcluir
-        } =
-            await supabaseV2
-                .from(
-                    "profissional_servicos"
-                )
-                .delete()
-                .eq(
-                    "profissional_id",
-                    profissionalId
-                );
-
-        if (erroExcluir) {
-            throw erroExcluir;
-        }
-
-        if (!servicosSelecionados.length) {
-            return;
-        }
-
-        const registros =
-            servicosSelecionados.map(
-                servicoId => ({
-
-                    profissional_id:
-                        profissionalId,
-
-                    servico_id:
-                        servicoId,
-
-                    ativo:
-                        true
-
-                })
-            );
-
-        const {
-            error: erroInserir
-        } =
-            await supabaseV2
-                .from(
-                    "profissional_servicos"
-                )
-                .insert(
-                    registros
-                );
-
-        if (erroInserir) {
-            throw erroInserir;
-        }
 
     }
 
@@ -1609,110 +1566,42 @@
 
         try {
 
-            let idSalvo =
-                profissionalId;
-
-            if (profissionalId) {
-
-                const {
-                    error
-                } =
-                    await supabaseV2
-                        .from(
-                            "profissionais"
-                        )
-                        .update({
-
-                            nome,
-
-                            telefone:
-                                telefone ||
-                                null,
-
-                            comissao_percentual:
-                                comissaoPercentual,
-
-                            ativo:
-                                elementos.ativo.checked
-
-                        })
-                        .eq(
-                            "id",
-                            profissionalId
-                        )
-                        .eq(
-                            "barbearia_id",
-                            obterBarbeariaId()
-                        );
-
-                if (error) {
-                    throw error;
-                }
-
-            } else {
-
-                const verificacaoLimite =
-                    await verificarLimiteProfissionaisPlano();
-
-
-                if (
-                    !verificacaoLimite
-                        .permitido
-                ) {
-
-                    elementos.status.textContent =
-                        verificacaoLimite.mensagem;
-
+            const edicao = edicaoEquipe;
+            if (!edicao || edicao.loja !== obterBarbeariaId() ||
+                (profissionalId || null) !== (edicao.antes ? edicao.id : null)) {
+                throw new Error("EG_RECARREGAR");
+            }
+            if (elementos.ativo.checked && !edicao.antes?.ativo) {
+                const limite = await verificarLimiteProfissionaisPlano();
+                if (!limite.permitido) {
+                    elementos.status.textContent = limite.mensagem;
                     return;
-
                 }
-
-
-                const {
-                    data,
-                    error
-                } =
-                    await supabaseV2
-                        .from(
-                            "profissionais"
-                        )
-                        .insert({
-
-                            barbearia_id:
-                                obterBarbeariaId(),
-
-                            nome,
-
-                            telefone:
-                                telefone ||
-                                null,
-
-                            comissao_percentual:
-                                comissaoPercentual,
-
-                            ativo:
-                                elementos.ativo.checked
-
-                        })
-                        .select(
-                            "id"
-                        )
-                        .single();
-
-                if (error) {
-                    throw error;
-                }
-
-                idSalvo =
-                    data.id;
-
+            }
+            if (edicao !== edicaoEquipe || edicao.loja !== obterBarbeariaId()) return;
+            if (edicao.antes?.servicos.length && !servicosSelecionados.length &&
+                !window.confirm("Desvincular todos os serviços ativos deste profissional? Ele deixará de aparecer para novos agendamentos desses serviços.")) {
+                elementos.status.textContent = "Nenhuma alteração foi enviada.";
+                return;
             }
 
-            await salvarVinculosServicos(
-                idSalvo,
-                servicosSelecionados
-            );
-
+            const { data, error } = await supabaseV2.rpc("eg_salvar_profissional_v1", {
+                p_loja: edicao.loja,
+                p_id: edicao.id,
+                p_nome: nome,
+                p_telefone: telefone || null,
+                p_comissao: comissaoPercentual,
+                p_ativo: elementos.ativo.checked,
+                p_servicos: servicosSelecionados,
+                p_catalogo: edicao.catalogo,
+                p_antes: edicao.antes
+            });
+            if (error) throw error;
+            if (data !== edicao.id) throw new Error("EG_RECARREGAR");
+            if (edicao !== edicaoEquipe) {
+                await carregarProfissionais();
+                return;
+            }
             elementos.status.textContent =
                 "Profissional salvo com sucesso.";
 
@@ -1740,6 +1629,18 @@
                 );
 
 
+            if (/EG_CATALOGO|EG_RECARREGAR/.test(mensagemErro) || erro?.code === "23505") {
+                elementos.status.textContent = "O cadastro ou os serviços mudaram. Atualize a página e confira antes de salvar novamente.";
+                return;
+            }
+            if (erro?.code === "42501" || mensagemErro.includes("EG_SEM_PERMISSAO")) {
+                elementos.status.textContent = "Confira o acesso de administrador desta empresa antes de salvar.";
+                return;
+            }
+            if (erro?.code === "PGRST202") {
+                elementos.status.textContent = "O salvamento seguro ainda não está disponível no servidor. Contate o suporte.";
+                return;
+            }
             if (
                 mensagemErro.includes(
                     "Limite de profissionais do plano atingido"
@@ -1753,7 +1654,7 @@
                     "O limite de profissionais ativos do seu plano foi atingido. Para adicionar ou reativar outro profissional, altere o plano.";
 
             } else if (
-                mensagemErro.includes(
+                mensagemErro.includes("ASSINATURA_INATIVA") || mensagemErro.includes(
                     "não possui uma assinatura ativa"
                 )
             ) {
@@ -1764,7 +1665,7 @@
             } else {
 
                 elementos.status.textContent =
-                    "Não foi possível salvar o profissional.";
+                    "Não foi possível confirmar a gravação. Atualize a página e confira o cadastro antes de repetir.";
 
             }
 
@@ -1817,52 +1718,39 @@
             return;
         }
 
+        const edicao = capturarCadastro(profissional);
         try {
-            if(novoStatus){
-                const resultado=await verificarLimiteProfissionaisPlano();
-                if(!resultado.permitido){window.alert(resultado.mensagem);return;}
+            if (novoStatus) {
+                const limite = await verificarLimiteProfissionaisPlano();
+                if (!limite.permitido) {
+                    window.alert(limite.mensagem);
+                    return;
+                }
             }
-
-
-            const {
-                error
-            } =
-                await supabaseV2
-                    .from(
-                        "profissionais"
-                    )
-                    .update({
-                        ativo:
-                            novoStatus
-                    })
-                    .eq(
-                        "id",
-                        profissional.id
-                    )
-                    .eq(
-                        "barbearia_id",
-                        obterBarbeariaId()
-                    );
-
-            if (error) {
-                throw error;
-            }
-
+            if (edicao.loja !== obterBarbeariaId()) return;
+            const { data, error } = await supabaseV2.rpc("eg_salvar_profissional_v1", {
+                p_loja: edicao.loja,
+                p_id: edicao.id,
+                p_nome: edicao.antes.nome,
+                p_telefone: edicao.antes.telefone,
+                p_ativo: novoStatus,
+                p_comissao: edicao.antes.comissao,
+                p_servicos: edicao.antes.servicos,
+                p_catalogo: edicao.catalogo,
+                p_antes: edicao.antes
+            });
+            if (error) throw error;
+            if (data !== edicao.id) throw new Error("EG_RECARREGAR");
             await carregarProfissionais();
-
         } catch (erro) {
-
-            console.error(
-                "Erro ao alterar status do profissional:",
-                erro
-            );
-
-            alert(
-                "Não foi possível alterar o status do profissional."
-            );
-
+            if (edicao.loja !== obterBarbeariaId()) return;
+            const mensagem = String(erro?.message || "");
+            alert(/EG_CATALOGO|EG_RECARREGAR/.test(mensagem)
+                ? "O cadastro ou os serviços mudaram. Atualize a página antes de alterar o status."
+                : mensagem.includes("LIMITE_PLANO_PROFISSIONAIS")
+                ? "O limite de profissionais ativos do plano foi atingido."
+                : "Não foi possível confirmar o status. Atualize a página e confira antes de repetir.");
         }
-
     }
 
 
