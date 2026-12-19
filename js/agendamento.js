@@ -17,6 +17,38 @@ const estadoAgendamento = {
 
 let barbeariaPublica = null;
 
+// A resposta de uma busca anterior não pode atualizar outra etapa ou outro mês.
+let versaoBusca = 0;
+
+function limparAgendaDaSelecao() {
+    estadoAgendamento.data = null;
+    estadoAgendamento.horario = null;
+}
+
+function limparProfissionalDaSelecao() {
+    estadoAgendamento.profissional = null;
+    limparAgendaDaSelecao();
+}
+
+function avisarSelecaoIncompativel() {
+    mostrarEtapa(1);
+    let aviso = document.querySelector("#aviso-combinacao");
+    if (!aviso) {
+        aviso = document.createElement("p");
+        aviso.id = "aviso-combinacao";
+        aviso.setAttribute("role", "alert");
+        aviso.tabIndex = -1;
+        aviso.style.cssText = "margin:0 0 16px;padding:14px 16px;border:1px solid currentColor;border-radius:12px;line-height:1.5;font-size:15px";
+        listaServicos.before(aviso);
+    }
+    aviso.textContent = estadoAgendamento.servicos.length > 1
+        ? "Nenhum profissional atende a todos os serviços selecionados. Desmarque um ou mais serviços e agende os demais separadamente."
+        : "Este serviço ficou sem profissional disponível. Escolha outro serviço ou atualize a página.";
+    aviso.focus({ preventScroll: true });
+    aviso.scrollIntoView({ block: "center" });
+}
+
+
 
 // =====================================================
 // PROTEÇÃO ANTI-BOT — CLOUDFLARE TURNSTILE
@@ -750,6 +782,10 @@ const inputClienteCienciaPrivacidade =
 );
 
 async function carregarServicos() {
+    const orientacao = listaServicos.closest(".etapa")?.querySelector(".cabecalho-etapa p");
+    if (orientacao) orientacao.textContent =
+        "Escolha um ou mais serviços que possam ser feitos pelo mesmo profissional.";
+    document.querySelector("#aviso-combinacao")?.remove();
 
     const { data: servicos, error } = await egAgendaVisitante
         .rpc(
@@ -856,6 +892,8 @@ async function carregarServicos() {
 
 
 function selecionarServico(servico, card) {
+    document.querySelector("#aviso-combinacao")?.remove();
+    limparProfissionalDaSelecao();
 
     const indice = estadoAgendamento.servicos
         .findIndex(function (item) {
@@ -1017,6 +1055,7 @@ const barraProgresso =
 
 
 function mostrarEtapa(numeroEtapa) {
+    versaoBusca++;
 
     estadoAgendamento.etapa = numeroEtapa;
 
@@ -1334,6 +1373,7 @@ function atualizarBotaoContinuar() {
         estadoAgendamento.etapa;
 
     sincronizarTurnstileComEtapa(etapa);
+    if (etapa !== 6) botaoContinuar.innerHTML = 'Continuar <span>→</span>';
 
 
     if (etapa === 1) {
@@ -1341,10 +1381,6 @@ function atualizarBotaoContinuar() {
         botaoContinuar.disabled =
             estadoAgendamento.servicos.length === 0;
 
-        botaoContinuar.innerHTML = `
-            Continuar
-            <span>→</span>
-        `;
 
     }
 
@@ -1613,6 +1649,9 @@ botaoContinuar.addEventListener(
 
         if (etapa === 1) {
 
+            if (!estadoAgendamento.servicos.length) return;
+            document.querySelector("#aviso-combinacao")?.remove();
+            limparProfissionalDaSelecao();
             mostrarEtapa(2);
 
             await carregarProfissionais();
@@ -1623,6 +1662,8 @@ botaoContinuar.addEventListener(
 
         if (etapa === 2) {
 
+    if (!estadoAgendamento.profissional) return;
+    limparAgendaDaSelecao();
     mostrarEtapa(3);
 
     await carregarCalendario();
@@ -1632,7 +1673,8 @@ botaoContinuar.addEventListener(
 }
 
 if (etapa === 3) {
-
+    if (!estadoAgendamento.data) return;
+    estadoAgendamento.horario = null;
     mostrarEtapa(4);
 
     await carregarHorariosDisponiveis();
@@ -1707,6 +1749,7 @@ botaoVoltar.addEventListener(
 );
 
 async function carregarProfissionais() {
+    const busca = ++versaoBusca;
 
     const listaProfissionais =
         document.querySelector(
@@ -1747,6 +1790,7 @@ async function carregarProfissionais() {
         );
 
 
+    if (busca !== versaoBusca) return;
     if (error) {
 
         console.error(
@@ -1843,6 +1887,7 @@ async function carregarProfissionais() {
                 );
 
 
+        if (busca !== versaoBusca) return;
         if (erroProfissionaisDaBarbearia) {
 
             console.error(
@@ -1893,15 +1938,7 @@ async function carregarProfissionais() {
         profissionaisCompativeis.length === 0
     ) {
 
-        listaProfissionais.innerHTML = `
-            <div class="estado-carregando">
-                <p>
-                    Nenhum profissional disponível
-                    para todos os serviços escolhidos.
-                </p>
-            </div>
-        `;
-
+        avisarSelecaoIncompativel();
         return;
     }
 
@@ -1986,6 +2023,7 @@ function selecionarProfissional(
         });
 
 
+    limparAgendaDaSelecao();
     estadoAgendamento.profissional =
         profissional;
 
@@ -2037,6 +2075,10 @@ const botaoProximoMes =
 
 
 async function carregarCalendario() {
+    const busca = ++versaoBusca;
+    if (estadoAgendamento.etapa !== 3) return;
+    limparAgendaDaSelecao();
+    atualizarBotaoContinuar();
 
     if (!estadoAgendamento.profissional) {
         return;
@@ -2066,6 +2108,7 @@ async function carregarCalendario() {
             );
 
 
+    if (busca !== versaoBusca) return;
     if (error) {
 
         console.error(
@@ -2141,6 +2184,7 @@ async function carregarCalendario() {
             );
 
 
+    if (busca !== versaoBusca) return;
     if (erroExcecoes) {
 
         console.error(
@@ -2545,6 +2589,7 @@ function formatarDataCompleta(data) {
 
 
 async function carregarHorariosDisponiveis() {
+    const busca = ++versaoBusca;
 
     if (
         !estadoAgendamento.profissional ||
@@ -2612,6 +2657,7 @@ async function carregarHorariosDisponiveis() {
                 }
             );
 
+    if (busca !== versaoBusca) return;
     const excecaoData =
         Array.isArray(excecoesData) &&
         excecoesData.length
@@ -2678,6 +2724,7 @@ async function carregarHorariosDisponiveis() {
         );
 
 
+    if (busca !== versaoBusca) return;
     if (erroExpediente) {
 
         console.error(
@@ -2781,6 +2828,7 @@ async function carregarHorariosDisponiveis() {
     );
 
 
+    if (busca !== versaoBusca) return;
     if (erroOcupacoes) {
 
         console.error(
