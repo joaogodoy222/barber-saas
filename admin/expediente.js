@@ -1385,49 +1385,10 @@
             }
         }
 
-        const conflitos =
-            await buscarConflitosExpedienteSemanal(
-                configuracao
-            );
-
-        if (conflitos === null) {
-            return;
-        }
-
-        if (conflitos.length > 0) {
-            const exemplos =
-                conflitos
-                    .slice(0, 5)
-                    .map(
-                        function (item) {
-                            return (
-                                formatarDataCurta(
-                                    new Date(item.inicio)
-                                ) +
-                                " às " +
-                                formatarHora(
-                                    new Date(item.inicio)
-                                )
-                            );
-                        }
-                    )
-                    .join("\n");
-
-            alert(
-                "Não foi possível salvar porque a alteração " +
-                "afetaria " +
-                conflitos.length +
-                " agendamento(s) futuro(s).\n\n" +
-                exemplos +
-                (
-                    conflitos.length > 5
-                        ? "\n..."
-                        : ""
-                ) +
-                "\n\nAjuste ou cancele esses agendamentos " +
-                "antes de fechar/reduzir o expediente."
-            );
-
+        // A função do banco valida toda a agenda no fuso da empresa,
+        // com as exceções de cada data e sob a mesma trava da gravação.
+        if (configuracao.length !== 7 || !obterProfissionalSelecionadoId()) {
+            alert("Aguarde o carregamento dos sete dias do profissional.");
             return;
         }
 
@@ -1505,106 +1466,10 @@
         }
     }
 
-    async function buscarConflitosExpedienteSemanal(
-        configuracao
-    ) {
-        const agora =
-            new Date();
-
-        const limite =
-            new Date();
-
-        limite.setFullYear(
-            limite.getFullYear() + 1
-        );
-
-        const { data, error } =
-            await supabaseV2
-                .from("agendamentos_v2")
-                .select(
-                    "id, inicio, fim, status"
-                )
-                .eq(
-                    "barbearia_id",
-                    obterBarbeariaId()
-                )
-                .eq(
-                    "profissional_id",
-                    obterProfissionalSelecionadoId()
-                )
-                .gte(
-                    "inicio",
-                    agora.toISOString()
-                )
-                .lte(
-                    "inicio",
-                    limite.toISOString()
-                )
-                .neq(
-                    "status",
-                    "cancelado"
-                );
-
-        if (error) {
-            console.error(
-                "Erro ao verificar conflitos:",
-                error
-            );
-
-            alert(
-                "Não foi possível verificar os " +
-                "agendamentos futuros. Nenhuma " +
-                "alteração foi salva."
-            );
-
-            return null;
-        }
-
-        return (data || []).filter(
-            function (agendamento) {
-                const inicio =
-                    new Date(
-                        agendamento.inicio
-                    );
-
-                const fim =
-                    new Date(
-                        agendamento.fim
-                    );
-
-                const regra =
-                    configuracao.find(
-                        function (item) {
-                            return (
-                                item.dia_semana ===
-                                inicio.getDay()
-                            );
-                        }
-                    );
-
-                if (!regra || !regra.ativo) {
-                    return true;
-                }
-
-                const horaInicio =
-                    formatarHora24(inicio);
-
-                const horaFim =
-                    formatarHora24(fim);
-
-                return (
-                    horaInicio <
-                        regra.hora_inicio ||
-                    horaFim >
-                        regra.hora_fim
-                );
-            }
-        );
+    // As datas do calendário são locais. Os instantes de reserva vêm em UTC.
+    function dataDaReserva(inicio) {
+        return window.fusoHorarioSaaS.formatarInputsDataHora(inicio).data;
     }
-
-    // =========================================================
-    // CALENDÁRIO
-    // =========================================================
 
     async function carregarCalendario() {
         const grade =
@@ -1695,11 +1560,11 @@
                     )
                     .gte(
                         "inicio",
-                        inicioMes.toISOString()
+                        window.fusoHorarioSaaS.limitesDoDiaEmUtc(inicioTexto).inicio.toISOString()
                     )
-                    .lte(
+                    .lt(
                         "inicio",
-                        fimMes.toISOString()
+                        window.fusoHorarioSaaS.limitesDoDiaEmUtc(fimTexto).fimExclusivo.toISOString()
                     )
                     .neq(
                         "status",
@@ -1833,11 +1698,7 @@
                 agendamentosMes.filter(
                     function (item) {
                         return (
-                            formatarDataBanco(
-                                new Date(
-                                    item.inicio
-                                )
-                            ) ===
+                            dataDaReserva(item.inicio) ===
                             dataBanco
                         );
                     }
@@ -2173,11 +2034,7 @@
             agendamentosMes.filter(
                 function (item) {
                     return (
-                        formatarDataBanco(
-                            new Date(
-                                item.inicio
-                            )
-                        ) ===
+                        dataDaReserva(item.inicio) ===
                         dataBanco
                     );
                 }
@@ -2248,75 +2105,8 @@
             return;
         }
 
-        const agendamentos =
-            agendamentosMes.filter(
-                function (item) {
-                    return (
-                        formatarDataBanco(
-                            new Date(
-                                item.inicio
-                            )
-                        ) ===
-                        dataBanco
-                    );
-                }
-            );
-
-        if (
-            tipo === "fechado" &&
-            agendamentos.length > 0
-        ) {
-            alert(
-                "Este dia possui " +
-                agendamentos.length +
-                " agendamento(s). " +
-                "Cancele ou remaneje esses " +
-                "agendamentos antes de fechar a data."
-            );
-
-            return;
-        }
-
-        if (
-            tipo === "horario_especial"
-        ) {
-            const conflitos =
-                agendamentos.filter(
-                    function (item) {
-                        const horaInicio =
-                            formatarHora24(
-                                new Date(
-                                    item.inicio
-                                )
-                            );
-
-                        const horaFim =
-                            formatarHora24(
-                                new Date(
-                                    item.fim
-                                )
-                            );
-
-                        return (
-                            horaInicio < inicio ||
-                            horaFim > fim
-                        );
-                    }
-                );
-
-            if (conflitos.length > 0) {
-                alert(
-                    "O novo horário deixaria " +
-                    conflitos.length +
-                    " agendamento(s) fora do " +
-                    "expediente. Remaneje esses " +
-                    "clientes primeiro."
-                );
-
-                return;
-            }
-        }
-
+        // O banco confere as reservas futuras, inclusive as feitas após abrir o modal.
+        // Nenhuma exceção é removida se a semana normal não comportar a reserva.
         const botao =
             document.querySelector(
                 "#salvar-expediente-data"
@@ -2393,9 +2183,14 @@
                 resultado.error
             );
 
-            alert(
-                "Não foi possível salvar esta alteração."
-            );
+            const motivoErro = String(resultado.error.message || "");
+            if (motivoErro.includes("EG81")) {
+                alert("O horário especial foi mantido. Há uma reserva fora do expediente semanal. Remaneje a reserva ou ajuste a semana antes de voltar ao padrão.");
+            } else if (resultado.error.code === "P0001" && /agendamento/i.test(motivoErro)) {
+                alert("Há reservas futuras que não cabem no horário escolhido. Confira os agendamentos desse dia antes de alterar o expediente.");
+            } else {
+                alert("Não foi possível confirmar esta alteração. Recarregue o calendário e confira a data antes de tentar novamente.");
+            }
 
             return;
         }
@@ -2474,34 +2269,6 @@
             0,
             0,
             0
-        );
-    }
-
-    function formatarHora24(data) {
-        return (
-            String(
-                data.getHours()
-            ).padStart(2, "0") +
-            ":" +
-            String(
-                data.getMinutes()
-            ).padStart(2, "0")
-        );
-    }
-
-    function formatarHora(data) {
-        return data.toLocaleTimeString(
-            "pt-BR",
-            {
-                hour: "2-digit",
-                minute: "2-digit"
-            }
-        );
-    }
-
-    function formatarDataCurta(data) {
-        return data.toLocaleDateString(
-            "pt-BR"
         );
     }
 
