@@ -23,7 +23,7 @@ button:disabled{opacity:.55}.alt{background:#263551}small{color:#abb9cf}#status{
 <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
 <button type="submit" value="entrar">Entrar</button>
 <button class="alt" type="submit" value="criar">Criar minha conta</button>
-<small>Para uma conta nova, escolha uma senha de pelo menos 8 caracteres.</small>
+<small>Para uma conta nova, escolha uma senha de pelo menos 12 caracteres.</small>
 </form>
 <section id="aceite" hidden><p id="empresa"></p><button id="confirmar">Aceitar convite</button><button class="alt" id="trocar">Usar outra conta</button></section>
 <p id="status" role="status"></p>
@@ -65,7 +65,7 @@ form.onsubmit=e=>{
  e.preventDefault();
  const criar=e.submitter?.value==='criar';
  const email=form.elements.email.value.trim(),password=form.elements.senha.value;
- if(criar&&password.length<8){msg.textContent='Use pelo menos 8 caracteres.';return}
+ if(criar&&Array.from(password).length<12){msg.textContent='Use pelo menos 12 caracteres.';return}
  tarefa(async()=>{
   const {data,error}=await api.auth[criar?'signUp':'signInWithPassword']({email,password});
   form.elements.senha.value='';

@@ -74,9 +74,9 @@
     }
 
 
-    // Traduz mensagens tÃ©cnicas do Supabase (Auth/Postgres) para
-    // um texto amigÃ¡vel em portuguÃªs. Sem isso, o usuÃ¡rio pode ver
-    // erros crus como "User already registered" (em inglÃªs) ou
+    // Traduz mensagens técnicas do Supabase (Auth/Postgres) para
+    // um texto amigável em português. Sem isso, o usuário pode ver
+    // erros crus como "User already registered" (em inglês) ou
     // "duplicate key value violates unique constraint ...".
     function mensagemAmigavel(erro, fallback) {
 
@@ -87,36 +87,37 @@
         }
 
         if (texto.includes("user already registered")) {
-            return "JÃ¡ existe uma conta com este e-mail. Tente entrar.";
+            return "Se receber um e-mail de confirmação, siga o link para concluir o cadastro. Se já tiver conta, escolha Entrar.";
         }
 
         if (
+            erro?.code === "weak_password" ||
             texto.includes("password should be at least") ||
             texto.includes("password should contain")
         ) {
-            return "A senha nÃ£o atende aos requisitos mÃ­nimos de seguranÃ§a.";
+            return "A senha não atende aos requisitos mínimos de segurança.";
         }
 
         if (texto.includes("invalid email")) {
-            return "Informe um e-mail vÃ¡lido.";
+            return "Informe um e-mail válido.";
         }
 
         if (
             texto.includes("duplicate key") &&
             (texto.includes("slug") || texto.includes("barbearias"))
         ) {
-            return "Esse link (identificador) jÃ¡ estÃ¡ em uso. Escolha outro.";
+            return "Esse link (identificador) já está em uso. Escolha outro.";
         }
 
         if (texto.includes("duplicate key")) {
-            return "Este registro jÃ¡ existe. Verifique os dados informados.";
+            return "Este registro já existe. Verifique os dados informados.";
         }
 
         if (
             texto.includes("network") ||
             texto.includes("fetch")
         ) {
-            return "Falha de conexÃ£o. Verifique sua internet e tente novamente.";
+            return "Falha de conexão. Verifique sua internet e tente novamente.";
         }
 
         return fallback;
@@ -379,7 +380,7 @@
 
                     definirMensagem(
                         mensagemCadastro,
-                        "As senhas nÃ£o sÃ£o iguais.",
+                        "As senhas não são iguais.",
                         true
                     );
 
@@ -387,11 +388,11 @@
                 }
 
 
-                if (senha.length < 6) {
+                if (Array.from(senha).length < 12) {
 
                     definirMensagem(
                         mensagemCadastro,
-                        "A senha precisa ter pelo menos 6 caracteres.",
+                        "A senha precisa ter pelo menos 12 caracteres.",
                         true
                     );
 
@@ -418,16 +419,18 @@
                         });
 
 
-                    if (error) {
+                    if (error && error.code !== "user_already_exists" &&
+                        error.code !== "email_exists" &&
+                        !/user already registered/i.test(error.message || "")) {
                         throw error;
                     }
 
-
-                    if (!data.session) {
+                    if (error || !data?.session) {
+                        formCadastro.reset();
 
                         definirMensagem(
                             mensagemCadastro,
-                            "Conta criada. Confirme seu e-mail e depois entre normalmente."
+                            "Se receber um e-mail de confirmação, siga o link para concluir o cadastro. Se já tiver conta, escolha Entrar."
                         );
 
                         return;
@@ -439,16 +442,11 @@
 
                 } catch (erroCadastro) {
 
-                    console.error(
-                        "Erro ao criar conta:",
-                        erroCadastro
-                    );
-
                     definirMensagem(
                         mensagemCadastro,
                         mensagemAmigavel(
                             erroCadastro,
-                            "NÃ£o foi possÃ­vel criar sua conta."
+                            "Não foi possível criar sua conta."
                         ),
                         true
                     );
@@ -620,7 +618,7 @@
                         mensagemOnboarding,
                         mensagemAmigavel(
                             erroOnboarding,
-                            "NÃ£o foi possÃ­vel criar a barbearia."
+                            "Não foi possível criar a barbearia."
                         ),
                         true
                     );
@@ -658,13 +656,13 @@
     }
 
 
-    // Removido o auto-disparo em DOMContentLoaded: admin.js jÃ¡ cobre
+    // Removido o auto-disparo em DOMContentLoaded: admin.js já cobre
     // exatamente este caso dentro de verificarSessao() /
     // processarUsuarioAutenticado() (usuarioPossuiBarbearia ->
     // mostrarOnboarding). Manter os dois rodando em paralelo gerava
     // duas consultas concorrentes ao Supabase e uma corrida entre
-    // telas mexendo no mesmo DOM a cada carregamento da pÃ¡gina.
-    // A funÃ§Ã£o continua disponÃ­vel para chamada manual, se precisar:
+    // telas mexendo no mesmo DOM a cada carregamento da página.
+    // A função continua disponível para chamada manual, se precisar:
     // window.adminOnboarding.verificar()
 
 

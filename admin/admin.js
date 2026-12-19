@@ -3417,10 +3417,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const botao =
                 document.getElementById("botao-salvar-nova-senha");
 
-            if (senha.length < 6) {
+            if (Array.from(senha).length < 12) {
                 mensagem(
                     status,
-                    "A senha deve ter pelo menos 6 caracteres."
+                    "A senha deve ter pelo menos 12 caracteres."
                 );
                 return;
             }
@@ -3463,9 +3463,18 @@ document.addEventListener("DOMContentLoaded", function () {
                     true
                 );
 
-                await supabaseV2.auth.signOut();
-
+                formNovaSenha.reset();
                 limparParametrosRecuperacao();
+                try {
+                    const saida = await supabaseV2.auth.signOut();
+                    if (saida?.error) throw saida.error;
+                } catch {
+                    mensagem(
+                        status,
+                        "Senha alterada. Não foi possível encerrar a sessão. Volte ao painel e clique em Sair."
+                    );
+                    return;
+                }
 
                 setTimeout(
                     () => {
@@ -3478,14 +3487,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
             } catch (erro) {
 
-                console.error(
-                    "Erro ao redefinir senha:",
-                    erro
-                );
-
                 mensagem(
                     status,
-                    "O link pode ter expirado ou ser inválido. Solicite uma nova recuperação."
+                    erro?.code === "weak_password"
+                        ? "Escolha outra senha com pelo menos 12 caracteres."
+                        : erro?.code === "same_password"
+                            ? "Escolha uma senha diferente da anterior."
+                            : "Não foi possível salvar a senha. Confira sua conexão ou solicite outro link de recuperação."
                 );
 
             } finally {
