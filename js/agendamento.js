@@ -64,6 +64,9 @@ const TURNSTILE_SCRIPT_ID =
 
 let turnstileWidgetId = null;
 let turnstileTokenAgendamento = "";
+let enviandoReserva = false;
+let resultadoPendente = false;
+const avisoSemResposta = "Não recebemos a confirmação. A reserva pode ter sido feita. Consulte o estabelecimento antes de tentar novamente.";
 let etapaTurnstileAnterior = null;
 let promessaScriptTurnstile = null;
 
@@ -269,7 +272,7 @@ async function renderizarTurnstileAgendamento() {
                             estadoAgendamento.etapa === 6
                         ) {
                             botaoContinuar.disabled =
-                                !turnstileTokenAgendamento;
+                                enviandoReserva || !turnstileTokenAgendamento;
                         }
                     },
                     "expired-callback": function () {
@@ -1419,7 +1422,7 @@ function atualizarBotaoContinuar() {
     if (etapa === 6) {
 
         botaoContinuar.disabled =
-            !turnstileTokenAgendamento;
+            enviandoReserva || !turnstileTokenAgendamento;
 
         botaoContinuar.innerHTML = `
             Confirmar agendamento
@@ -1431,6 +1434,7 @@ function atualizarBotaoContinuar() {
 
 }
 async function finalizarAgendamento() {
+    if (enviandoReserva || estadoAgendamento.etapa !== 6) return;
 
     if (!estadoAgendamento.profissional) {
         alert("Profissional não selecionado.");
@@ -1500,122 +1504,86 @@ async function finalizarAgendamento() {
         );
 
 
-    botaoContinuar.disabled = true;
-
-    botaoContinuar.textContent =
-        "Confirmando...";
-
-
     if (!turnstileTokenAgendamento) {
-
-        alert(
-            "Conclua a verificação de segurança antes de confirmar."
-        );
-
-        botaoContinuar.disabled = true;
+        alert("Conclua a verificação de segurança antes de confirmar.");
+        atualizarBotaoContinuar();
         return;
     }
+    if (resultadoPendente && !window.confirm(
+        "A tentativa anterior ficou sem resposta. Já conferiu com o estabelecimento? Se a reserva já existe, toque em Cancelar. Deseja enviar um novo pedido?"
+    )) return;
 
-
-    const tokenTurnstile =
-        turnstileTokenAgendamento;
-
-
-    const {
-        data: respostaSegura,
-        error
-    } = await egAgendaVisitante.functions.invoke(
-        "criar-agendamento-publico-seguro",
-        {
-            body: {
-                turnstile_token:
-                    tokenTurnstile,
-
-                barbearia_id:
-                    obterBarbeariaId(),
-
-                profissional_id:
-                    estadoAgendamento.profissional.id,
-
-                nome:
-                    estadoAgendamento.cliente.nome,
-
-                whatsapp:
-                    estadoAgendamento.cliente.whatsapp,
-
-                inicio:
-                    inicio.toISOString(),
-
-                servicos:
-                    idsServicos
+    enviandoReserva = true;
+    botaoContinuar.disabled = true;
+    botaoVoltar.disabled = true;
+    botaoContinuar.textContent = "Confirmando...";
+    let temporizador;
+    let data;
+    let conflito = false;
+    let mensagem = avisoSemResposta;
+    try {
+        const pedido = egAgendaVisitante.functions.invoke(
+            "criar-agendamento-publico-seguro",
+            {
+                body: {
+                    turnstile_token: turnstileTokenAgendamento,
+                    barbearia_id: obterBarbeariaId(),
+                    profissional_id: estadoAgendamento.profissional.id,
+                    nome: estadoAgendamento.cliente.nome,
+                    whatsapp: estadoAgendamento.cliente.whatsapp,
+                    inicio: inicio.toISOString(),
+                    servicos: idsServicos
+                }
+            }
+        );
+        // O prazo encerra apenas a espera da tela. O servidor pode ter gravado.
+        const limite = new Promise((_, rejeitar) => {
+            temporizador = setTimeout(() => rejeitar(new Error("SEM_RESPOSTA")), 30000);
+        });
+        const resposta = await Promise.race([pedido, limite]);
+        if (resposta?.error) {
+            const status = resposta.error.context?.status;
+            if (status === 409) {
+                conflito = true;
+                mensagem = "Esse horário ficou indisponível. Escolha outro horário.";
+            } else if ([400, 401, 403, 422, 429].includes(status)) {
+                mensagem = await extrairMensagemErroEdge(resposta.error);
+            }
+        } else {
+            const reserva = resposta?.data?.data;
+            if (typeof reserva?.agendamento_id === "string" && reserva.agendamento_id.trim()) {
+                data = reserva;
             }
         }
-    );
-
-
-    if (error) {
-
-        console.error(
-            "Erro ao confirmar agendamento seguro:",
-            error
-        );
-
-        const mensagem =
-            await extrairMensagemErroEdge(
-                error
-            );
-
-        alert(mensagem);
-
-        reiniciarTurnstileAgendamento();
-        atualizarBotaoContinuar();
-
-        return;
+    } catch {
+        // Não reenviar automaticamente quando o resultado for desconhecido.
+        mensagem = avisoSemResposta;
+    } finally {
+        clearTimeout(temporizador);
+        enviandoReserva = false;
+        botaoVoltar.disabled = false;
     }
-
-
-    const data =
-        respostaSegura?.data ?? null;
-
 
     if (!data) {
-
-        console.error(
-            "Resposta inválida da função segura:",
-            respostaSegura
-        );
-
-        alert(
-            "Não foi possível confirmar o agendamento."
-        );
-
-        reiniciarTurnstileAgendamento();
-        atualizarBotaoContinuar();
-
+        if (mensagem === avisoSemResposta) resultadoPendente = true;
+        alert(mensagem);
+        if (conflito) {
+            estadoAgendamento.horario = null;
+            mostrarEtapa(4);
+            await carregarHorariosDisponiveis();
+        } else {
+            reiniciarTurnstileAgendamento();
+            atualizarBotaoContinuar();
+        }
         return;
     }
 
-
-    console.log(
-        "Agendamento criado com proteção anti-bot:",
-        data
-    );
-
-
-    alert(
-        "Agendamento confirmado com sucesso!"
-    );
-
-
-    if (
-        data &&
+    resultadoPendente = false;
+    const salvo = salvarTokenAgendamentoCliente(data.token_cliente);
+    alert(salvo ? "Agendamento confirmado com sucesso!" :
         data.token_cliente
-    ) {
-        salvarTokenAgendamentoCliente(
-            data.token_cliente
-        );
-    }
-
+            ? "Agendamento confirmado! O navegador não conseguiu guardar o acesso. Use Meu agendamento nesta aba antes de atualizar ou fechar a página."
+            : "Agendamento confirmado! Para consultar ou alterar a reserva, fale com o estabelecimento.");
 
     estadoAgendamento.etapa = 1;
     estadoAgendamento.servicos = [];
@@ -1634,9 +1602,14 @@ async function finalizarAgendamento() {
     inputClienteNome.value = "";
     inputClienteWhatsapp.value = "";
 
-    await carregarServicos();
-
+    atualizarResumoServicos();
     mostrarEtapa(1);
+    listaServicos.textContent = "Atualizando serviços...";
+    try {
+        await carregarServicos();
+    } catch {
+        listaServicos.textContent = "Reserva confirmada. Atualize a página para ver os serviços.";
+    }
 }
 
 botaoContinuar.addEventListener(
@@ -3123,63 +3096,45 @@ function chaveTokenAgendamentoCliente() {
 }
 
 
+// A aba mantém o acesso à última reserva mesmo se o navegador recusar a gravação.
+const acessoTemporario = new Map();
+
 function salvarTokenAgendamentoCliente(token) {
-
-    if (!token) {
-        return;
+    if (!token) return false;
+    const chave = chaveTokenAgendamentoCliente();
+    acessoTemporario.set(chave, String(token));
+    try {
+        localStorage.setItem(chave, String(token));
+        acessoTemporario.delete(chave);
+        localStorage.removeItem("token_agendamento_cliente");
+        return true;
+    } catch {
+        return false;
     }
-
-    localStorage.setItem(
-        chaveTokenAgendamentoCliente(),
-        String(token)
-    );
-
-    // Remove a chave antiga depois de migrar para a chave por barbearia.
-    localStorage.removeItem(
-        "token_agendamento_cliente"
-    );
 }
-
 
 function obterTokenAgendamentoCliente() {
-
-    const chaveAtual =
-        chaveTokenAgendamentoCliente();
-
-    const tokenAtual =
-        localStorage.getItem(chaveAtual);
-
-    if (tokenAtual) {
-        return tokenAtual;
+    const chave = chaveTokenAgendamentoCliente();
+    if (acessoTemporario.has(chave)) return acessoTemporario.get(chave);
+    try {
+        const atual = localStorage.getItem(chave);
+        if (atual) return atual;
+        const legado = localStorage.getItem("token_agendamento_cliente");
+        if (legado) salvarTokenAgendamentoCliente(legado);
+        return legado;
+    } catch {
+        return null;
     }
-
-    // Compatibilidade com agendamentos criados antes da migração.
-    const tokenLegado =
-        localStorage.getItem(
-            "token_agendamento_cliente"
-        );
-
-    if (tokenLegado) {
-        localStorage.setItem(
-            chaveAtual,
-            tokenLegado
-        );
-
-        localStorage.removeItem(
-            "token_agendamento_cliente"
-        );
-
-        return tokenLegado;
-    }
-
-    return null;
 }
 
-
 function removerTokenAgendamentoCliente() {
-    localStorage.removeItem(
-        chaveTokenAgendamentoCliente()
-    );
+    const chave = chaveTokenAgendamentoCliente();
+    acessoTemporario.delete(chave);
+    try {
+        localStorage.removeItem(chave);
+    } catch {
+        // O navegador pode impedir o acesso ao armazenamento.
+    }
 }
 
 
