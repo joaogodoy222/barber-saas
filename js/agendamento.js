@@ -117,24 +117,17 @@ function obterContainerTurnstile() {
     container.appendChild(widget);
     container.appendChild(mensagem);
 
-    if (
-        botaoContinuar &&
-        botaoContinuar.parentElement
-    ) {
-        botaoContinuar.parentElement.insertBefore(
-            container,
-            botaoContinuar
-        );
-    } else {
-        document.body.appendChild(container);
-    }
-
+    // O widget precisa da largura da página, sem encobrir o botão fixo.
+    document.querySelector("#resumo-final").after(container);
     return container;
 }
 
 
 function atualizarMensagemTurnstile(mensagem) {
 
+    if (estadoAgendamento.etapa === 6 && !enviandoReserva) {
+        botaoContinuar.textContent = turnstileTokenAgendamento ? "Confirmar agendamento ✓" : "Conclua a verificação ↓";
+    }
     const elemento =
         document.querySelector(
             "#turnstile-agendamento-mensagem"
@@ -257,6 +250,7 @@ async function renderizarTurnstileAgendamento() {
                     action:
                         "agendamento_publico",
                     theme: "auto",
+                    size: window.innerWidth < 350 ? "compact" : "normal",
                     callback: function (token) {
 
                         turnstileTokenAgendamento =
@@ -886,12 +880,25 @@ async function carregarServicos() {
         );
 
 
+        habilitarEscolha(card);
         listaServicos.appendChild(card);
 
     });
 
 }
 
+
+function habilitarEscolha(card) {
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-pressed", "false");
+    card.querySelector(".seletor-card")?.setAttribute("aria-hidden", "true");
+    card.addEventListener("keydown", e => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        e.preventDefault();
+        if (!e.repeat) card.click();
+    });
+}
 
 function selecionarServico(servico, card) {
     document.querySelector("#aviso-combinacao")?.remove();
@@ -903,6 +910,7 @@ function selecionarServico(servico, card) {
         });
 
 
+    card.setAttribute("aria-pressed", String(indice === -1));
     if (indice === -1) {
 
         estadoAgendamento.servicos.push(servico);
@@ -1060,6 +1068,7 @@ function mostrarEtapa(numeroEtapa) {
     versaoBusca++;
 
     estadoAgendamento.etapa = numeroEtapa;
+    window.scrollTo({top: 0, behavior: "instant"});
 
     etapas.forEach(function (etapa) {
 
@@ -1306,7 +1315,7 @@ if (
             <span>WhatsApp</span>
             <strong>
                 ${escaparHtml(formatarWhatsApp(whatsappCliente).replace(
-    /(\(\d{2}\))\s\d{5}-(\d{4})/,
+    /(\(\d{2}\))\s\d{4,5}-(\d{4})/,
     "$1 *****-$2"
 ))}
             </strong>
@@ -1423,10 +1432,8 @@ function atualizarBotaoContinuar() {
         botaoContinuar.disabled =
             enviandoReserva || !turnstileTokenAgendamento;
 
-        botaoContinuar.innerHTML = `
-            Confirmar agendamento
-            <span>✓</span>
-        `;
+        botaoContinuar.textContent = turnstileTokenAgendamento ? "Confirmar agendamento ✓" : "Conclua a verificação ↓";
+
         renderizarResumoFinal();
 
     }
@@ -1513,6 +1520,7 @@ async function finalizarAgendamento() {
     )) return;
 
     enviandoReserva = true;
+    botaoMeuAgendamento.disabled = true;
     botaoContinuar.disabled = true;
     botaoVoltar.disabled = true;
     botaoContinuar.textContent = "Confirmando...";
@@ -1560,6 +1568,7 @@ async function finalizarAgendamento() {
     } finally {
         clearTimeout(temporizador);
         enviandoReserva = false;
+        botaoMeuAgendamento.disabled = false;
         botaoVoltar.disabled = false;
     }
 
@@ -1579,10 +1588,7 @@ async function finalizarAgendamento() {
 
     resultadoPendente = false;
     const salvo = salvarTokenAgendamentoCliente(data.token_cliente);
-    alert(salvo ? "Agendamento confirmado com sucesso!" :
-        data.token_cliente
-            ? "Agendamento confirmado! O navegador não conseguiu guardar o acesso. Use Meu agendamento nesta aba antes de atualizar ou fechar a página."
-            : "Agendamento confirmado! Para consultar ou alterar a reserva, fale com o estabelecimento.");
+    mostrarComprovante(data, inicio, salvo);
 
     estadoAgendamento.etapa = 1;
     estadoAgendamento.servicos = [];
@@ -1964,8 +1970,8 @@ async function carregarProfissionais() {
             );
 
 
-            listaProfissionais
-                .appendChild(card);
+            habilitarEscolha(card);
+            listaProfissionais.appendChild(card);
 
         }
     );
@@ -1984,6 +1990,7 @@ function selecionarProfissional(
         )
         .forEach(function (item) {
 
+            item.setAttribute("aria-pressed", "false");
             item.classList.remove(
                 "selecionado"
             );
@@ -2003,6 +2010,7 @@ function selecionarProfissional(
     limparAgendaDaSelecao();
     estadoAgendamento.profissional =
         profissional;
+    card.setAttribute("aria-pressed", "true");
 
 
     card.classList.add(
@@ -2306,8 +2314,9 @@ function renderizarCalendario(
         botao.className =
             "dia-calendario";
 
-        botao.textContent =
-            dia;
+        botao.textContent = dia;
+        botao.setAttribute("aria-label", formatarDataCompleta(data));
+        botao.setAttribute("aria-pressed", "false");
 
 
         const dataPassada =
@@ -2422,6 +2431,7 @@ function selecionarData(
         )
         .forEach(function (dia) {
 
+            dia.setAttribute("aria-pressed", "false");
             dia.classList.remove(
                 "selecionado"
             );
@@ -2434,6 +2444,7 @@ function selecionarData(
     );
 
 
+    botao.setAttribute("aria-pressed", "true");
     estadoAgendamento.data =
         data;
 
@@ -2565,363 +2576,74 @@ function formatarDataCompleta(data) {
 }
 
 
+// A reserva e a troca de horário usam o mesmo expediente e a mesma regra de sobreposição.
+async function consultarHorariosLivres(profissional, data, duracao, reserva = null) {
+    const dia = data.getDate();
+    const mes = data.getMonth() + 1;
+    const ano = data.getFullYear();
+    const chave = [ano, String(mes).padStart(2, "0"), String(dia).padStart(2, "0")].join("-");
+    const parametros = { p_barbearia_id: obterBarbeariaId(), p_profissional_id: profissional };
+    const fuso = reserva?.barbearia?.timezone || timezoneDaBarbearia();
+    const instante = m => converterParaUtcNoFusoDaBarbearia(
+        ano, mes, dia, Math.floor(m / 60), m % 60, fuso
+    );
+    async function consultar(nome, args) {
+        const { data, error } = await egAgendaVisitante.rpc(nome, args);
+        if (error || !Array.isArray(data)) throw new Error("Agenda indisponível");
+        return data;
+    }
+    if (!profissional || !Number.isFinite(duracao) || duracao <= 0) throw new Error("Dados incompletos");
+    const [excecao] = await consultar("listar_excecoes_expediente_publico", {
+        ...parametros, p_data_inicio: chave, p_data_fim: chave
+    });
+    if (excecao?.tipo === "fechado") return [];
+    const turnos = excecao?.tipo === "horario_especial" ? [excecao] :
+        await consultar("listar_horarios_profissional_publico", {
+            ...parametros, p_dia_semana: data.getDay()
+        });
+    if (!turnos.length) return [];
+
+    const ocupacoes = await consultar("ocupacoes_agenda", {
+        p_profissional_id: profissional,
+        p_inicio_dia: instante(0).toISOString(),
+        p_fim_dia: instante(1439).toISOString()
+    });
+    const intervalos = ocupacoes.map(o => [Date.parse(o.inicio), Date.parse(o.fim)]);
+    const atual = Date.parse(reserva?.inicio);
+    if (reserva) {
+        // Retira apenas um intervalo igual ao da própria reserva, mantendo bloqueios simultâneos.
+        const i = intervalos.findIndex(([a,b]) => a === atual && b === Date.parse(reserva.fim));
+        if (i >= 0) intervalos.splice(i, 1);
+    }
+    const livres = new Set();
+    for (const turno of turnos) {
+        const limite = horarioParaMinutos(turno.hora_fim);
+        for (let m = horarioParaMinutos(turno.hora_inicio); m + duracao <= limite; m += 15) {
+            const inicio = instante(m).getTime();
+            const fim = inicio + duracao * 60000;
+            if (inicio > Date.now() && inicio !== atual &&
+                !intervalos.some(([a,b]) => inicio < b && fim > a)) {
+                livres.add(minutosParaHorario(m));
+            }
+        }
+    }
+    return [...livres].sort();
+}
+
 async function carregarHorariosDisponiveis() {
     const busca = ++versaoBusca;
-
-    if (
-        !estadoAgendamento.profissional ||
-        !estadoAgendamento.data
-    ) {
-        return;
+    const {profissional, data} = estadoAgendamento;
+    if (!profissional || !data) return;
+    listaHorarios.innerHTML = '<div class="estado-carregando" role="status">Buscando horários disponíveis...</div>';
+    dataHorarios.textContent = formatarDataCompleta(data);
+    try {
+        const livres = await consultarHorariosLivres(profissional.id, data, calcularDuracaoTotal());
+        if (busca === versaoBusca) renderizarHorarios(livres);
+    } catch {
+        if (busca !== versaoBusca) return;
+        listaHorarios.innerHTML = '<div class="estado-carregando" role="alert">Não foi possível consultar os horários. <button type="button" class="horario">Tentar novamente</button></div>';
+        listaHorarios.querySelector("button").onclick = carregarHorariosDisponiveis;
     }
-
-
-    listaHorarios.innerHTML = `
-        <div class="estado-carregando">
-            <div class="loader"></div>
-
-            <p>
-                Buscando horários disponíveis...
-            </p>
-        </div>
-    `;
-
-
-    dataHorarios.textContent =
-        formatarDataCompleta(
-            estadoAgendamento.data
-        );
-
-
-    const diaSemana =
-        estadoAgendamento.data.getDay();
-
-
-    const anoData =
-        estadoAgendamento.data.getFullYear();
-
-    const mesData =
-        String(
-            estadoAgendamento.data.getMonth() + 1
-        ).padStart(2, "0");
-
-    const diaData =
-        String(
-            estadoAgendamento.data.getDate()
-        ).padStart(2, "0");
-
-    const dataChave =
-        `${anoData}-${mesData}-${diaData}`;
-
-
-    const {
-        data: excecoesData,
-        error: erroExcecaoData
-    } =
-        await egAgendaVisitante
-            .rpc(
-                "listar_excecoes_expediente_publico",
-                {
-                    p_barbearia_id:
-                        obterBarbeariaId(),
-                    p_profissional_id:
-                        estadoAgendamento
-                            .profissional.id,
-                    p_data_inicio:
-                        dataChave,
-                    p_data_fim:
-                        dataChave
-                }
-            );
-
-    if (busca !== versaoBusca) return;
-    const excecaoData =
-        Array.isArray(excecoesData) &&
-        excecoesData.length
-            ? excecoesData[0]
-            : null;
-
-
-    if (erroExcecaoData) {
-
-        console.error(
-            "Erro ao consultar exceção do expediente:",
-            erroExcecaoData
-        );
-
-        listaHorarios.innerHTML = `
-            <div class="estado-carregando">
-                <p>
-                    Não foi possível consultar
-                    a disponibilidade.
-                </p>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    if (
-        excecaoData?.tipo ===
-        "fechado"
-    ) {
-
-        listaHorarios.innerHTML = `
-            <div class="estado-carregando">
-                <p>
-                    O profissional não atende
-                    nesta data.
-                </p>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    // ==========================================
-    // EXPEDIENTE DO PROFISSIONAL
-    // ==========================================
-
-    let {
-        data: expedientes,
-        error: erroExpediente
-    } = await egAgendaVisitante
-        .rpc(
-            "listar_horarios_profissional_publico",
-            {
-                p_barbearia_id:
-                    obterBarbeariaId(),
-                p_profissional_id:
-                    estadoAgendamento.profissional.id,
-                p_dia_semana:
-                    diaSemana
-            }
-        );
-
-
-    if (busca !== versaoBusca) return;
-    if (erroExpediente) {
-
-        console.error(
-            "Erro ao carregar expediente:",
-            erroExpediente
-        );
-
-        listaHorarios.innerHTML = `
-            <div class="estado-carregando">
-                <p>
-                    Não foi possível carregar
-                    os horários.
-                </p>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    if (
-        excecaoData?.tipo ===
-        "horario_especial"
-    ) {
-
-        expedientes = [
-            {
-                hora_inicio:
-                    excecaoData.hora_inicio,
-
-                hora_fim:
-                    excecaoData.hora_fim
-            }
-        ];
-    }
-
-
-    if (
-        !expedientes ||
-        expedientes.length === 0
-    ) {
-
-        listaHorarios.innerHTML = `
-            <div class="estado-carregando">
-                <p>
-                    Não há expediente configurado
-                    para esta data.
-                </p>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    // ==========================================
-    // INÍCIO E FINAL DO DIA
-    // ==========================================
-
-    const inicioDia =
-        converterParaUtcNoFusoDaBarbearia(
-            estadoAgendamento.data.getFullYear(),
-            estadoAgendamento.data.getMonth() + 1,
-            estadoAgendamento.data.getDate(),
-            0,
-            0,
-            timezoneDaBarbearia()
-        );
-
-
-    const fimDia =
-        converterParaUtcNoFusoDaBarbearia(
-            estadoAgendamento.data.getFullYear(),
-            estadoAgendamento.data.getMonth() + 1,
-            estadoAgendamento.data.getDate(),
-            23,
-            59,
-            timezoneDaBarbearia()
-        );
-
-
-    // ==========================================
-    // CONSULTAR AGENDAMENTOS + BLOQUEIOS
-    // ==========================================
-
-    const {
-        data: ocupacoes,
-        error: erroOcupacoes
-    } = await egAgendaVisitante.rpc(
-        "ocupacoes_agenda",
-        {
-            p_profissional_id:
-                estadoAgendamento.profissional.id,
-
-            p_inicio_dia:
-                inicioDia.toISOString(),
-
-            p_fim_dia:
-                fimDia.toISOString()
-        }
-    );
-
-
-    if (busca !== versaoBusca) return;
-    if (erroOcupacoes) {
-
-        console.error(
-            "Erro ao consultar ocupações:",
-            erroOcupacoes
-        );
-
-        listaHorarios.innerHTML = `
-            <div class="estado-carregando">
-                <p>
-                    Não foi possível consultar
-                    a disponibilidade.
-                </p>
-            </div>
-        `;
-
-        return;
-    }
-const duracaoTotal =
-        calcularDuracaoTotal();
-
-
-    // horários começam de 15 em 15 minutos
-    const intervaloAgenda = 15;
-
-
-    const horariosDisponiveis = [];
-
-
-    // ==========================================
-    // GERAR POSSÍVEIS HORÁRIOS
-    // ==========================================
-
-    expedientes.forEach(
-        function (expediente) {
-
-            const inicioExpediente =
-                horarioParaMinutos(
-                    expediente.hora_inicio
-                );
-
-
-            const fimExpediente =
-                horarioParaMinutos(
-                    expediente.hora_fim
-                );
-
-
-            for (
-                let minuto = inicioExpediente;
-                minuto + duracaoTotal <= fimExpediente;
-                minuto += intervaloAgenda
-            ) {
-
-                const horarioInicio =
-                    criarDataComHorario(
-                        estadoAgendamento.data,
-                        minuto
-                    );
-
-
-                const horarioFim =
-                    new Date(
-                        horarioInicio.getTime() +
-                        duracaoTotal *
-                        60 *
-                        1000
-                    );
-
-
-                const possuiConflito =
-                    ocupacoes.some(
-                        function (ocupacao) {
-
-                            const ocupadoInicio =
-                                new Date(
-                                    ocupacao.inicio
-                                );
-
-
-                            const ocupadoFim =
-                                new Date(
-                                    ocupacao.fim
-                                );
-
-
-                            return (
-                                horarioInicio < ocupadoFim
-                                &&
-                                horarioFim > ocupadoInicio
-                            );
-
-                        }
-                    );
-
-
-                if (horarioInicio.getTime() > Date.now() && !possuiConflito) {
-
-                    horariosDisponiveis.push(
-                        minutosParaHorario(
-                            minuto
-                        )
-                    );
-
-                }
-
-            }
-
-        }
-    );
-
-
-    renderizarHorarios(
-        horariosDisponiveis
-    );
-
 }
 
 function criarDataComHorario(data, minutos) {
@@ -2947,12 +2669,14 @@ function selecionarHorario(horario, botao) {
 
     estadoAgendamento.horario = horario;
 
-    document
+    listaHorarios
         .querySelectorAll(".horario")
         .forEach(function (item) {
+            item.setAttribute("aria-pressed", "false");
             item.classList.remove("selecionado");
         });
 
+    botao.setAttribute("aria-pressed", "true");
     botao.classList.add("selecionado");
 
     atualizarBotaoContinuar();
@@ -2968,7 +2692,7 @@ function renderizarHorarios(horarios) {
             <div class="estado-carregando">
                 <p>
                     Nenhum horário disponível
-                    para os serviços escolhidos.
+                    para os serviços escolhidos. Volte para escolher outra data.
                 </p>
             </div>
         `;
@@ -2982,6 +2706,7 @@ function renderizarHorarios(horarios) {
 
         botao.type = "button";
         botao.className = "horario";
+        botao.setAttribute("aria-pressed", "false");
         botao.textContent = horario;
 
         botao.addEventListener("click", function () {
@@ -3109,7 +2834,7 @@ function salvarTokenAgendamentoCliente(token) {
     acessoTemporario.set(chave, String(token));
     try {
         localStorage.setItem(chave, String(token));
-        acessoTemporario.delete(chave);
+        // Mantenha o acesso desta aba se outra aba fizer uma nova reserva.
         localStorage.removeItem("token_agendamento_cliente");
         return true;
     } catch {
@@ -3131,11 +2856,11 @@ function obterTokenAgendamentoCliente() {
     }
 }
 
-function removerTokenAgendamentoCliente() {
+function removerTokenAgendamentoCliente(token) {
     const chave = chaveTokenAgendamentoCliente();
     acessoTemporario.delete(chave);
     try {
-        localStorage.removeItem(chave);
+        if (localStorage.getItem(chave) === token) localStorage.removeItem(chave);
     } catch {
         // O navegador pode impedir o acesso ao armazenamento.
     }
@@ -3222,6 +2947,10 @@ function abrirModalMeuAgendamento() {
     }
 
     modalMeuAgendamento.hidden = false;
+    document.querySelector(".app-agendamento").inert = true;
+    document.querySelector(".rodape-privacidade-publica")?.setAttribute("inert", "");
+    mensagemMeuAgendamento.setAttribute("role", "status");
+    fecharMeuAgendamento.focus({preventScroll: true});
     document.body.classList.add("modal-aberto");
 }
 
@@ -3232,7 +2961,11 @@ function fecharModalMeuAgendamento() {
         return;
     }
 
+    versaoModal++;
     modalMeuAgendamento.hidden = true;
+    document.querySelector(".app-agendamento").inert = false;
+    document.querySelector(".rodape-privacidade-publica")?.removeAttribute("inert");
+    botaoMeuAgendamento.focus({preventScroll: true});
     document.body.classList.remove("modal-aberto");
 }
 
@@ -3265,6 +2998,7 @@ function renderizarSemAgendamentoSalvo() {
 function renderizarAgendamentoCliente(agendamento) {
 
     agendamentoClienteAtual = agendamento;
+    modalMeuAgendamento.querySelector("section").scrollTop = 0;
 
     const servicos =
         Array.isArray(agendamento.servicos)
@@ -3283,7 +3017,7 @@ function renderizarAgendamentoCliente(agendamento) {
         String(agendamento.status || "");
 
     const podeGerenciar =
-        !["cancelado", "concluido"].includes(status) &&
+        ["agendado", "confirmado"].includes(status) && !!tokenEmExibicao &&
         new Date(agendamento.inicio).getTime() > Date.now();
 
     mensagemMeuAgendamento.textContent =
@@ -3302,11 +3036,13 @@ function renderizarAgendamentoCliente(agendamento) {
                 <strong>${escaparHtml(agendamento.profissional?.nome || "—")}</strong>
             </div>
             <div class="meu-agendamento-item">
-                <small>Data e horário</small>
-                <strong>${escaparHtml(formatarDataHoraAgendamento(agendamento.inicio))}</strong>
+                <small>Data e horário da loja</small>
+                <strong>${escaparHtml(new Intl.DateTimeFormat("pt-BR", {
+                timeZone: fusoReagendamento(), dateStyle: "full"
+            }).format(new Date(agendamento.inicio)))}<br>${escaparHtml(horaLocal(agendamento.inicio))} – ${escaparHtml(horaLocal(agendamento.fim))}</strong>
             </div>
             <div class="meu-agendamento-item">
-                <small>Serviço(s)</small>
+                <small>Serviços</small>
                 <strong>${escaparHtml(nomesServicos)}</strong>
             </div>
             <div class="meu-agendamento-item">
@@ -3315,7 +3051,7 @@ function renderizarAgendamentoCliente(agendamento) {
             </div>
             <div class="meu-agendamento-item">
                 <small>Status</small>
-                <strong>${escaparHtml(status || "—")}</strong>
+                <strong>${escaparHtml(status ? status[0].toUpperCase() + status.slice(1).replaceAll("_", " ") : "—")}</strong>
             </div>
         </div>
 
@@ -3370,278 +3106,229 @@ function renderizarAgendamentoCliente(agendamento) {
 }
 
 
-async function carregarMeuAgendamento() {
-
-    abrirModalMeuAgendamento();
-
-    mensagemMeuAgendamento.textContent =
-        "Buscando seu agendamento...";
-
-    conteudoMeuAgendamento.innerHTML = `
-        <div class="estado-carregando">
-            <div class="loader"></div>
-            <p>Carregando...</p>
-        </div>
-    `;
-
-    const token =
-        obterTokenAgendamentoCliente();
-
-    if (!token) {
-        renderizarSemAgendamentoSalvo();
-        return;
-    }
-
-    const { data, error } =
-        await egAgendaVisitante.rpc(
-            "obter_agendamento_cliente_publico",
-            {
-                p_barbearia_id:
-                    obterBarbeariaId(),
-                p_token_cliente:
-                    token
-            }
-        );
-
-    if (error) {
-        console.error(
-            "Erro ao consultar meu agendamento:",
-            error
-        );
-
-        mensagemMeuAgendamento.textContent =
-            "Não foi possível consultar seu agendamento.";
-
-        conteudoMeuAgendamento.innerHTML = `
-            <div class="meu-agendamento-aviso">
-                Tente novamente em alguns instantes.
-            </div>
-        `;
-        return;
-    }
-
-    if (!data) {
-        removerTokenAgendamentoCliente();
-        renderizarSemAgendamentoSalvo();
-        return;
-    }
-
-    renderizarAgendamentoCliente(data);
-}
-
-
-async function cancelarAgendamentoCliente() {
-
-    if (!agendamentoClienteAtual) {
-        return;
-    }
-
-    const confirmou = window.confirm(
-        "Deseja realmente cancelar este agendamento?"
-    );
-
-    if (!confirmou) {
-        return;
-    }
-
-    const token =
-        obterTokenAgendamentoCliente();
-
-    if (!token) {
-        renderizarSemAgendamentoSalvo();
-        return;
-    }
-
-    mensagemMeuAgendamento.textContent =
-        "Cancelando seu agendamento...";
-
-    const { error } =
-        await egAgendaVisitante.rpc(
-            "cancelar_agendamento_cliente_publico",
-            {
-                p_barbearia_id:
-                    obterBarbeariaId(),
-                p_token_cliente:
-                    token
-            }
-        );
-
-    if (error) {
-        console.error(
-            "Erro ao cancelar agendamento:",
-            error
-        );
-
-        mensagemMeuAgendamento.textContent =
-            mensagemSeguraRpc(
-                error,
-                "Não foi possível cancelar o agendamento."
-            );
-        return;
-    }
-
-    await carregarMeuAgendamento();
-
-    mensagemMeuAgendamento.textContent =
-        "Agendamento cancelado com sucesso.";
-}
-
+let versaoModal = 0;
+let tokenEmExibicao = null;
+let alterandoReserva = false;
 
 function fusoReagendamento() {
     return agendamentoClienteAtual?.barbearia?.timezone || timezoneDaBarbearia();
 }
 
-function dataMinimaReagendamento() {
-    const p = relogioLocal(fusoReagendamento());
-    return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
+function horaLocal(valor) {
+    return valor ? new Intl.DateTimeFormat("pt-BR", {
+        timeZone: fusoReagendamento(), timeStyle: "short"
+    }).format(new Date(valor)) : "—";
 }
 
-function renderizarFormularioReagendamento() {
+function mostrarComprovante(dados, inicio, salvo) {
+    versaoModal++;
+    tokenEmExibicao = dados.token_cliente || null;
+    abrirModalMeuAgendamento();
+    const { servicos, profissional } = estadoAgendamento;
+    renderizarAgendamentoCliente({
+        agendamento_id: dados.agendamento_id, barbearia: barbeariaPublica, profissional, servicos,
+        inicio: dados.inicio || inicio.toISOString(),
+        fim: dados.fim || new Date(inicio.getTime() + calcularDuracaoTotal() * 60000).toISOString(),
+        status: dados.status || "agendado",
+        valor_total: dados.valor_total ?? servicos.reduce((total,s) => total + Number(s.preco), 0)
+    });
+    document.querySelector("#titulo-meu-agendamento").textContent = "Agendamento confirmado";
+    mensagemMeuAgendamento.textContent = salvo
+        ? "Você pode consultar a última reserva em Meu agendamento neste navegador."
+        : tokenEmExibicao ? "Acesso disponível apenas nesta aba. Guarde os dados antes de fechar."
+        : "Guarde os dados. Para fazer alterações, fale com o estabelecimento.";
+}
 
-    if (!agendamentoClienteAtual) {
-        return;
+function avisoConsulta(texto, token) {
+    mensagemMeuAgendamento.textContent = texto;
+    conteudoMeuAgendamento.innerHTML = '<div class="meu-agendamento-acoes"><button type="button" class="meu-agendamento-voltar">Consultar novamente</button></div>';
+    conteudoMeuAgendamento.querySelector("button").onclick = () => carregarMeuAgendamento(token);
+}
+
+async function carregarMeuAgendamento(token = obterTokenAgendamentoCliente(), aviso = "") {
+    const versao = ++versaoModal;
+    abrirModalMeuAgendamento();
+    document.querySelector("#titulo-meu-agendamento").textContent = "Gerencie seu horário";
+    tokenEmExibicao = token;
+    agendamentoClienteAtual = null;
+    if (!token) return renderizarSemAgendamentoSalvo();
+    mensagemMeuAgendamento.textContent = "Buscando seu agendamento...";
+    conteudoMeuAgendamento.replaceChildren();
+    try {
+        const { data, error } = await egAgendaVisitante.rpc("obter_agendamento_cliente_publico", {
+            p_barbearia_id: obterBarbeariaId(), p_token_cliente: token
+        });
+        if (versao !== versaoModal) return;
+        if (error) throw error;
+        if (!data) {
+            removerTokenAgendamentoCliente(token);
+            renderizarSemAgendamentoSalvo();
+            return;
+        }
+        renderizarAgendamentoCliente(data);
+        if (aviso) mensagemMeuAgendamento.textContent = aviso;
+    } catch {
+        if (versao === versaoModal) avisoConsulta(aviso || "Não foi possível consultar a reserva.", token);
     }
+}
 
-    mensagemMeuAgendamento.textContent =
-        "Escolha a nova data e horário. A disponibilidade será validada antes da alteração.";
+function cancelarAgendamentoCliente() {
+    const atual = agendamentoClienteAtual;
+    if (!atual || alterandoReserva) return;
+    if (window.confirm("Cancelar a reserva de " + formatarDataHoraAgendamento(atual.inicio) +
+        " com " + atual.profissional.nome + "?")) alterarReserva(atual, null);
+}
 
+// Nunca releia o token global ao confirmar. Outra aba pode ter criado outra reserva.
+async function alterarReserva(atual, novoInicio) {
+    const token = tokenEmExibicao;
+    if (alterandoReserva || !token || atual !== agendamentoClienteAtual) return;
+    const versao = ++versaoModal;
+    alterandoReserva = true;
+    botaoMeuAgendamento.disabled = true;
+    const params = { p_barbearia_id: obterBarbeariaId(), p_token_cliente: token };
+    mensagemMeuAgendamento.textContent = novoInicio ? "Verificando o novo horário..." : "Cancelando sua reserva...";
+    conteudoMeuAgendamento.replaceChildren();
+    modalMeuAgendamento.querySelector("section").scrollTop = 0;
+    try {
+        if (novoInicio) params.p_novo_inicio = novoInicio.toISOString();
+        const { data, error } = await egAgendaVisitante.rpc(novoInicio
+            ? "reagendar_agendamento_cliente_publico" : "cancelar_agendamento_cliente_publico", params);
+        if (versao !== versaoModal) return;
+        if (error?.message && mensagemSeguraRpc(error, "")) {
+            const motivo = mensagemSeguraRpc(error, "");
+            if (novoInicio && /ocupado|disponível|expediente|especial|passado/.test(motivo)) {
+                renderizarFormularioReagendamento(novoInicio, motivo);
+            } else {
+                await carregarMeuAgendamento(token, motivo);
+            }
+            return;
+        }
+        if (error || !data?.sucesso || data.agendamento_id !== atual.agendamento_id) throw new Error();
+        const sucesso = novoInicio ? "Agendamento reagendado com sucesso." : "Agendamento cancelado com sucesso.";
+        document.querySelector("#titulo-meu-agendamento").textContent = novoInicio ? "Horário alterado" : "Reserva cancelada";
+        renderizarAgendamentoCliente({ ...atual, ...data });
+        mensagemMeuAgendamento.textContent = sucesso;
+    } catch {
+        if (versao === versaoModal) avisoConsulta("Não recebemos a confirmação. Confira a reserva antes de tentar de novo.", token);
+    } finally {
+        alterandoReserva = false;
+        botaoMeuAgendamento.disabled = false;
+    }
+}
+
+function diaDaLoja(instante) {
+    const partes = new Intl.DateTimeFormat("en-US", {
+        timeZone: fusoReagendamento(), year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date(instante));
+    const p = Object.fromEntries(partes.map(x => [x.type, x.value]));
+    return [p.year, p.month, p.day].join("-");
+}
+
+function renderizarFormularioReagendamento(instante, aviso = "") {
+    const atual = agendamentoClienteAtual;
+    if (!atual) return;
+    const versao = ++versaoModal;
+    const hoje = diaDaLoja(Date.now());
+    const duracao = atual.servicos.reduce((s, item) => s + Number(item.duracao_minutos), 0);
+    const titulo = document.querySelector("#titulo-meu-agendamento");
+    titulo.textContent = "Reagendar";
+    mensagemMeuAgendamento.textContent = aviso || "Seu horário atual fica reservado até a confirmação da troca.";
     conteudoMeuAgendamento.innerHTML = `
-        <div class="meu-agendamento-item">
-            <small>Horário atual</small>
-            <strong>${escaparHtml(formatarDataHoraAgendamento(agendamentoClienteAtual.inicio))}</strong>
+        <div class="meu-agendamento-item reserva-atual">
+            <small>Horário atual · ${escaparHtml(atual.profissional.nome)} · ${formatarDuracao(duracao)}</small>
+            <strong>${escaparHtml(formatarDataHoraAgendamento(atual.inicio))}</strong>
         </div>
-
-        <label class="meu-agendamento-campo">
-            <span>Nova data e horário da barbearia</span>
-            <input
-                id="novo-horario-agendamento-cliente"
-                type="datetime-local"
-                min="${escaparHtml(dataMinimaReagendamento())}"
-                required
-            >
+        <label class="meu-agendamento-campo">Nova data
+            <input type="date" id="nova-data-cliente" required min="${hoje}">
         </label>
-
-        <div class="meu-agendamento-aviso">
-            O novo horário precisa estar dentro do expediente do profissional e livre na agenda.
-        </div>
-
+        <p id="aviso-horarios-cliente" role="status"></p>
+        <div id="opcoes-cliente" role="group" aria-label="Horários disponíveis"></div>
+        <p id="novo-intervalo-cliente" role="status"></p>
         <div class="meu-agendamento-acoes">
-            <button
-                id="confirmar-reagendamento-cliente"
-                type="button"
-                class="meu-agendamento-reagendar"
-            >
-                Confirmar reagendamento
-            </button>
-
-            <button
-                id="voltar-reagendamento-cliente"
-                type="button"
-                class="meu-agendamento-voltar"
-            >
-                Voltar
-            </button>
-        </div>
-    `;
-
-    document
-        .querySelector(
-            "#confirmar-reagendamento-cliente"
-        )
-        ?.addEventListener(
-            "click",
-            confirmarReagendamentoCliente
-        );
-
-    document
-        .querySelector(
-            "#voltar-reagendamento-cliente"
-        )
-        ?.addEventListener(
-            "click",
-            function () {
-                renderizarAgendamentoCliente(
-                    agendamentoClienteAtual
-                );
+            <button type="button" class="meu-agendamento-reagendar" id="confirmar-reagendamento-cliente" disabled>Confirmar reagendamento</button>
+            <button type="button" class="meu-agendamento-voltar" id="voltar-reagendamento-cliente">Voltar</button>
+        </div>`;
+    const campo = document.querySelector("#nova-data-cliente");
+    const lista = document.querySelector("#opcoes-cliente");
+    const info = document.querySelector("#aviso-horarios-cliente");
+    const intervalo = document.querySelector("#novo-intervalo-cliente");
+    const confirmar = document.querySelector("#confirmar-reagendamento-cliente");
+    campo.value = diaDaLoja(instante instanceof Date ? instante : atual.inicio);
+    let busca = 0;
+    let escolha = null;
+    async function listar() {
+        const pedido = ++busca;
+        escolha = null;
+        confirmar.disabled = true;
+        lista.replaceChildren();
+        intervalo.textContent = "";
+        const chave = campo.value;
+        if (!campo.validity.valid || chave < diaDaLoja(Date.now()) || !/^\d{4}-\d{2}-\d{2}$/.test(chave)) {
+            info.textContent = "Escolha uma data a partir de hoje.";
+            return;
+        }
+        const [ano, mes, dia] = chave.split("-").map(Number);
+        info.textContent = "Buscando horários...";
+        const vigente = () => versao === versaoModal && pedido === busca && campo.value === chave;
+        try {
+            const livres = await consultarHorariosLivres(atual.profissional.id,
+                new Date(ano, mes - 1, dia, 12), duracao, atual);
+            if (!vigente()) return;
+            const dataExtenso = formatarDataCompleta(new Date(ano, mes - 1, dia, 12));
+            info.textContent = livres.length ? "Horários livres · " + dataExtenso + " de " + ano + " (hora da loja)" :
+                "Sem outros horários livres para esses serviços. Escolha outra data.";
+            for (const hora of livres) {
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.textContent = hora;
+                botao.setAttribute("aria-pressed", "false");
+                botao.onclick = () => {
+                    if (!vigente()) return;
+                    const [h,m] = hora.split(":").map(Number);
+                    const inicio = converterParaUtcNoFusoDaBarbearia(ano, mes, dia, h, m, fusoReagendamento());
+                    if (inicio.getTime() <= Date.now()) return listar();
+                    lista.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+                    botao.setAttribute("aria-pressed", "true");
+                    escolha = {inicio, chave};
+                    intervalo.textContent = "Novo horário · " + formatarDataHoraAgendamento(inicio) +
+                        " – " + horaLocal(inicio.getTime() + duracao * 60000);
+                    confirmar.disabled = false;
+                };
+                lista.appendChild(botao);
             }
-        );
+        } catch {
+            if (!vigente()) return;
+            info.textContent = "Não foi possível buscar os horários.";
+            const tentar = document.createElement("button");
+            tentar.type = "button";
+            tentar.textContent = "Tentar novamente";
+            tentar.onclick = listar;
+            lista.appendChild(tentar);
+        }
+    }
+    campo.oninput = listar;
+    confirmar.onclick = () => {
+        if (versao !== versaoModal) return;
+        if (!escolha || escolha.chave !== campo.value || escolha.inicio.getTime() <= Date.now()) return listar();
+        alterarReserva(atual, escolha.inicio);
+    };
+    document.querySelector("#voltar-reagendamento-cliente").onclick = () => {
+        versaoModal++;
+        titulo.textContent = "Gerencie seu horário";
+        renderizarAgendamentoCliente(atual);
+        document.querySelector("#acao-reagendar-cliente")?.focus({preventScroll: true});
+    };
+    modalMeuAgendamento.querySelector("section").scrollTop = 0;
+    titulo.tabIndex = -1;
+    titulo.focus({preventScroll: true});
+    listar();
 }
-
-
-async function confirmarReagendamentoCliente() {
-
-    const input =
-        document.querySelector(
-            "#novo-horario-agendamento-cliente"
-        );
-
-    if (!input?.value) {
-        mensagemMeuAgendamento.textContent =
-            "Escolha a nova data e horário.";
-        return;
-    }
-
-    const novoInicio =
-        converterParaUtcNoFusoDaBarbearia(...input.value.split(/[-T:]/).slice(0, 5).map(Number), fusoReagendamento());
-
-    if (
-        Number.isNaN(novoInicio.getTime()) ||
-        novoInicio.getTime() <= Date.now()
-    ) {
-        mensagemMeuAgendamento.textContent =
-            "Escolha uma data e horário futuros.";
-        return;
-    }
-
-    const token =
-        obterTokenAgendamentoCliente();
-
-    if (!token) {
-        renderizarSemAgendamentoSalvo();
-        return;
-    }
-
-    mensagemMeuAgendamento.textContent =
-        "Verificando disponibilidade...";
-
-    const { error } =
-        await egAgendaVisitante.rpc(
-            "reagendar_agendamento_cliente_publico",
-            {
-                p_barbearia_id:
-                    obterBarbeariaId(),
-                p_token_cliente:
-                    token,
-                p_novo_inicio:
-                    novoInicio.toISOString()
-            }
-        );
-
-    if (error) {
-        console.error(
-            "Erro ao reagendar:",
-            error
-        );
-
-        mensagemMeuAgendamento.textContent =
-            mensagemSeguraRpc(
-                error,
-                "Não foi possível reagendar para esse horário."
-            );
-        return;
-    }
-
-    await carregarMeuAgendamento();
-
-    mensagemMeuAgendamento.textContent =
-        "Agendamento reagendado com sucesso.";
-}
-
 
 if (botaoMeuAgendamento) {
     botaoMeuAgendamento.addEventListener(
         "click",
-        carregarMeuAgendamento
+        () => carregarMeuAgendamento()
     );
 }
 

@@ -1080,3 +1080,62 @@ button,
         text-align: right;
     }
 }
+/* A confirmação segue a paleta do tema escolhido. */
+.resumo-final .resumo-final-linha strong,
+.resumo-final .resumo-final-total span { color: var(--preto); overflow-wrap: anywhere; }
+.resumo-final .resumo-final-linha span { color: var(--cinza-600); }
+.resumo-final .resumo-final-linha { border-bottom-color: var(--cinza-200); }
+.resumo-final .resumo-final-total strong { color: #b5141d; }
+.tema-escuro .resumo-final .resumo-final-total strong { color: #ff878c; }
+.card-profissional:focus-visible, .card-servico:focus-visible,
+.horario:focus-visible { outline: 3px solid var(--preto); outline-offset: 3px; }
+#turnstile-agendamento-container { color: var(--preto); }
+#modal-meu-agendamento { overflow-wrap: anywhere; }
+#modal-meu-agendamento .modal-meu-agendamento-card { min-width: 0; color-scheme: dark; }
+#modal-meu-agendamento .meu-agendamento-reagendar { background: #c81720; }
+#modal-meu-agendamento .meu-agendamento-cancelar { color: #ff9398; border-color: #ff9398; }
+#modal-meu-agendamento button:disabled { opacity: .5; cursor: default; }
+#modal-meu-agendamento .meu-agendamento-campo input { width: 100%; min-width: 0; font-size: 16px; }
+#modal-meu-agendamento .meu-agendamento-item small { opacity: .8; }
+#modal-meu-agendamento .reserva-atual { margin-top: 16px; }
+#aviso-horarios-cliente, #novo-intervalo-cliente:not(:empty) { margin: 16px 0 10px; font-size: .92rem; }
+#opcoes-cliente { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }
+#opcoes-cliente button {
+    min-height: 44px; border-radius: 10px; font-size: .9rem; font-weight: 600;
+    color: inherit; background: #202c40; border: 1px solid #526078; cursor: pointer;
+}
+#opcoes-cliente button:hover { border-color: white; }
+#opcoes-cliente button[aria-pressed=true] { color: #101828; background: white; }
+#opcoes-cliente button:only-child { grid-column: 1 / -1; }
+#modal-meu-agendamento #novo-intervalo-cliente:not(:empty) { opacity: 1; font-weight: 700; }
+@media(max-width: 540px) {
+    #modal-meu-agendamento { padding: 10px; }
+    #modal-meu-agendamento .modal-meu-agendamento-card { padding: 18px; max-height: 94dvh; }
+    #modal-meu-agendamento .meu-agendamento-resumo { margin: 12px 0; gap: 6px; }
+    #modal-meu-agendamento .meu-agendamento-item { padding: 10px 12px; }
+    #modal-meu-agendamento .meu-agendamento-acoes { margin-top: 12px; }
+    #titulo-meu-agendamento { padding-right: 20px; font-size: 21px; }
+}
+
+.topo { gap: 10px; }
+.marca, .marca div:last-child { min-width: 0; }
+.marca strong, .marca span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.marca-simbolo, .botao-meu-agendamento { flex-shrink: 0; }
+.tema-escuro .topo { background: #171719; color: #fff; }
+.tema-escuro .botao-meu-agendamento:hover,
+.tema-escuro .botao-continuar:not(:disabled):hover,
+.marca-simbolo, .selecionado .seletor-card, .dia-calendario.selecionado { color: #fff; }
+.tema-escuro .dia-calendario.selecionado:hover { background: var(--vermelho); }
+.card-servico h3, .card-profissional h3 { padding-right: 34px; overflow-wrap: anywhere; }
+.card-servico, .card-profissional, .dia-calendario, .horario, .formulario-cliente input {
+    scroll-margin-bottom: 105px;
+}
+#modal-meu-agendamento .etiqueta { color: #ff878c; }
+#turnstile-agendamento-container { scroll-margin-bottom: 115px; }
+@media(max-width: 370px) {
+    .topo { padding-inline: 10px; gap: 6px; }
+    .marca { gap: 6px; }
+    .marca-simbolo { width: 30px; height: 34px; }
+    .marca span { letter-spacing: 0; }
+    .botao-meu-agendamento { padding-inline: 7px; }
+}
