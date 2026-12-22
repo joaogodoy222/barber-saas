@@ -1841,7 +1841,12 @@
             valorTotal=(Math.round(valorServicos*100)+centavos)/100;
             overlay.querySelector('#eg-total').textContent=formatarDinheiro(valorTotal);
             caixa.querySelector('[data-sub]').textContent='Serviços '+formatarDinheiro(valorServicos)+' · Produtos '+formatarDinheiro(centavos/100);
-            if(!manual)valorUnico.value=valorTotal.toFixed(2);
+            const invalido=lista.querySelector('input:invalid');
+            if(invalido){
+                overlay.querySelector('#eg-total').textContent='Confira a quantidade';
+                caixa.querySelector('[data-sub]').textContent=invalido.validationMessage;
+            }
+            if(!manual)valorUnico.value=invalido?'':valorTotal.toFixed(2);
             atualizarSoma();
         }
         async function prepararVenda(){
@@ -1851,7 +1856,7 @@
                 const {data,error}=await supabaseV2.rpc('easygend_produtos_v1',{p_loja:lojaVenda,p_item:null});
                 if(error)throw error;
                 const ativos=data.itens.filter(p=>p.ativo&&Number(p.estoque)>0);
-                for(const p of ativos)opcoes.add(new Option(p.nome+' · '+formatarDinheiro(p.preco_venda)+' · Estoque '+p.estoque,p.id));
+                for(const p of ativos)opcoes.add(new Option(p.nome+' · '+formatarDinheiro(p.preco_venda)+' · Estoque '+String(p.estoque).replace('.',','),p.id));
                 aviso.textContent=ativos.length?'':'Nenhum produto ativo com estoque.';
                 opcoes.disabled=!ativos.length;
                 opcoes.onchange=()=>{
@@ -1863,11 +1868,21 @@
                     produtosVenda.set(p.id,item);
                     const row=document.createElement('div');
                     row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0';
-                    row.innerHTML='<span style="flex:1;min-width:100px;overflow-wrap:anywhere"></span><label>Qtd. <input type="number" required min="0.01" step="0.01" style="width:85px;padding:7px"></label><button type="button" style="padding:7px">Remover</button>';
-                    row.querySelector('span').textContent=p.nome+' · '+formatarDinheiro(p.preco_venda)+' · Saldo '+p.estoque;
+                    row.innerHTML='<span style="flex:1;min-width:100px;overflow-wrap:anywhere"></span><label>Qtd. <input type="text" inputmode="decimal" autocomplete="off" required style="width:85px;padding:7px"></label><button type="button" style="padding:7px">Remover</button>';
+                    row.querySelector('span').textContent=p.nome+' · '+formatarDinheiro(p.preco_venda)+' · Saldo '+String(p.estoque).replace('.',',');
                     const input=row.querySelector('input');
-                    input.max=p.estoque;input.value=item.quantidade;
-                    input.oninput=()=>{item.quantidade=input.validity.valid?input.valueAsNumber:0;recalcularVenda()};
+                    input.value=String(item.quantidade).replace('.',',');
+                    function conferirQuantidade(){
+                        const valor=lerValorFinalizacao(input.value);
+                        const erro=!Number.isFinite(valor)||valor<=0||valor>99999999.99
+                            ? 'Use uma quantidade positiva com até duas casas decimais, como 1,25.'
+                            : valor>Number(p.estoque)?'Quantidade maior que o estoque disponível.':'';
+                        input.setCustomValidity(erro);
+                        item.quantidade=erro?0:valor;
+                        return !erro;
+                    }
+                    input.oninput=()=>{conferirQuantidade();recalcularVenda()};
+                    conferirQuantidade();
                     row.querySelector('button').onclick=()=>{opt.disabled=false;produtosVenda.delete(p.id);row.remove();recalcularVenda()};
                     lista.append(row);recalcularVenda();
                 };
@@ -1890,6 +1905,10 @@
         }
 
         function atualizarPrevia() {
+            if(lista.querySelector('input:invalid')){
+                previa.style.display='none';
+                return;
+            }
             const totalPago = totalInformado();
             if (!Number.isFinite(totalPago)) {
                 previa.style.display='block';
@@ -1939,6 +1958,11 @@
         }
 
         function atualizarSoma() {
+            if(lista.querySelector('input:invalid')){
+                soma.textContent='Confira as quantidades dos produtos.';
+                atualizarPrevia();
+                return;
+            }
             const total = totalInformado();
             soma.textContent = !Number.isFinite(total) ? "Confira os valores das parcelas." : `Total informado: ${formatarDinheiro(total)} | Atendimento: ${formatarDinheiro(valorTotal)}`;
             atualizarPrevia();

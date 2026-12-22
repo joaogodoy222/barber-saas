@@ -161,10 +161,10 @@ document.addEventListener("DOMContentLoaded", function () {
     modal.innerHTML = `<form style="display:grid;gap:13px" aria-label="Produto">
       <h3 style="color:inherit">Produto</h3>
       <label>Nome<input name="nome" maxlength="120" required></label>
-      <label>Preço de venda (R$)<input name="preco_venda" type="number" required></label>
-      <label>Custo (R$)<input name="custo" type="number" required></label>
-      <label>Estoque atual<input name="estoque" type="number" required></label>
-      <label>Estoque mínimo<input name="estoque_minimo" type="number" required></label>
+      <label>Preço de venda (R$)<input name="preco_venda" type="text" inputmode="decimal" autocomplete="off" data-decimal required></label>
+      <label>Custo (R$)<input name="custo" type="text" inputmode="decimal" autocomplete="off" data-decimal required></label>
+      <label>Estoque atual<input name="estoque" type="text" inputmode="decimal" autocomplete="off" data-decimal required></label>
+      <label>Estoque mínimo<input name="estoque_minimo" type="text" inputmode="decimal" autocomplete="off" data-decimal required></label>
       <label><input name="ativo" type="checkbox"> Produto ativo</label>
       <p role="alert" style="color:#a32323"></p>
       <div><button type="button">Cancelar</button> <button class="botao-principal-admin" type="submit">Salvar</button></div>
@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const form=modal.querySelector('form'), aviso=form.querySelector('p'), salvar=form.querySelector('[type=submit]');
     for(const input of form.querySelectorAll('input:not([type=checkbox])')){
         input.style.cssText='display:block;width:100%;padding:9px;border:1px solid #94a3b8;border-radius:7px;background:white;color:#18243a';
-        if(input.type==='number') Object.assign(input,{min:'0',max:'9999999999.99',step:'0.01'});
+        if(input.hasAttribute('data-decimal')) input.addEventListener('input',()=>{aviso.textContent=''});
     }
     const cancelar=form.querySelector('[type=button]');
     cancelar.style.cssText='padding:10px;color:#334155;background:#edf2fa;border-radius:8px';
@@ -185,16 +185,19 @@ document.addEventListener("DOMContentLoaded", function () {
         atual=item;
         for(const campo of form.querySelectorAll('input')){
             if(campo.type==='checkbox') campo.checked=item.ativo??true;
-            else campo.value=item[campo.name]??(campo.type==='number'?0:'');
+            else if(campo.hasAttribute('data-decimal')) campo.value=String(item[campo.name]??0).replace('.',',');
+            else campo.value=item[campo.name]??'';
         }
         aviso.textContent='';
         modal.showModal();
     }
+    const quantidade = n => Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});
     function desenhar(){
         if(!dados) return;
         const ativos=dados.itens.filter(p=>p.ativo);
+        const saldoTotal=ativos.reduce((s,p)=>s+Math.round(Number(p.estoque)*100),0)/100;
         const valores={'total-ativos':ativos.length,'limite-plano':dados.limite,
-          'limite-disponivel':Math.max(0,dados.limite-ativos.length),'itens-estoque':ativos.length,
+          'limite-disponivel':Math.max(0,dados.limite-ativos.length),'itens-estoque':quantidade(saldoTotal),
           'estoque-baixo':ativos.filter(p=>p.estoque>0 && p.estoque<=p.estoque_minimo).length,
           'sem-estoque':ativos.filter(p=>p.estoque===0).length};
         for(const [id,v] of Object.entries(valores)) el('produtos-'+id).textContent=v;
@@ -207,7 +210,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const linha=document.createElement('div'), texto=document.createElement('span'), btn=document.createElement('button');
                 linha.style.cssText='display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px;border-bottom:1px solid #94a3b846;overflow-wrap:anywhere';
                 texto.textContent=p.nome+' · '+(estoque?
-                  'Saldo '+p.estoque+' · Mínimo '+p.estoque_minimo+(p.estoque===0?' · Sem estoque':p.estoque<=p.estoque_minimo?' · Estoque baixo':''):
+                  'Saldo '+quantidade(p.estoque)+' · Mínimo '+quantidade(p.estoque_minimo)+(p.estoque===0?' · Sem estoque':p.estoque<=p.estoque_minimo?' · Estoque baixo':''):
                   money(p.preco_venda)+(p.ativo?'':' · Inativo'));
                 btn.type='button';btn.className='botao-principal-admin';btn.textContent=estoque?'Ajustar':'Editar';
                 btn.onclick=()=>editar(p);linha.append(texto,btn);lista.append(linha);
@@ -240,7 +243,14 @@ document.addEventListener("DOMContentLoaded", function () {
         if(salvar.disabled)return;
         const item={...atual,nome:form.elements.nome.value.trim(),ativo:form.elements.ativo.checked};
         if(!item.nome){aviso.textContent='Informe o nome.';return;}
-        for(const c of form.querySelectorAll('[type=number]'))item[c.name]=c.valueAsNumber;
+        for(const c of form.querySelectorAll('[data-decimal]')){
+            const valor=c.value.trim();
+            if(!/^\d{1,10}(?:[.,]\d{1,2})?$/.test(valor)){
+                aviso.textContent=c.parentElement.textContent.trim()+' — Use um valor de 0 a 9999999999,99, sem separador de milhar.';
+                c.focus();return;
+            }
+            item[c.name]=Number(valor.replace(',','.'));
+        }
         salvar.disabled=cancelar.disabled=true;
         try{await carregar(item)}finally{salvar.disabled=cancelar.disabled=false}
     };

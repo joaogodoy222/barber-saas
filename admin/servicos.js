@@ -266,6 +266,14 @@
             document.querySelector(
                 "#servico-preco"
             );
+        // Um campo numérico nativo pode descartar a vírgula antes da leitura.
+        if (servicoPreco) {
+            servicoPreco.type = "text";
+            servicoPreco.inputMode = "decimal";
+            servicoPreco.autocomplete = "off";
+            servicoPreco.removeAttribute("min");
+            servicoPreco.removeAttribute("step");
+        }
 
         servicoDuracao =
             document.querySelector(
@@ -820,10 +828,7 @@
             servico.descricao || "";
 
 
-        servicoPreco.value =
-            Number(
-                servico.preco || 0
-            );
+        servicoPreco.value = String(servico.preco ?? 0).replace(".", ",");
 
 
         servicoDuracao.value =
@@ -1017,10 +1022,10 @@
             servicoDescricao.value.trim();
 
 
-        const preco =
-            Number(
-                servicoPreco.value
-            );
+        const textoPreco = servicoPreco.value.trim();
+        const preco = /^\d{1,8}(?:[.,]\d{1,2})?$/.test(textoPreco)
+            ? Number(textoPreco.replace(",", "."))
+            : NaN;
 
 
         const duracao =
@@ -1058,7 +1063,7 @@
         ) {
 
             alert(
-                "Informe um pre\u00e7o v\u00e1lido."
+                "Informe um preço de 0 a 99999999,99. Use até duas casas decimais, sem separador de milhar."
             );
 
             return;
