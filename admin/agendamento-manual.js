@@ -654,9 +654,9 @@
 
     function mascararWhatsapp(valor) {
 
-        const numero =
-            somenteDigitos(valor)
-                .slice(0, 11);
+        let numero = somenteDigitos(valor);
+        if (/^55[0-9]{10,11}$/.test(numero)) numero = numero.slice(2);
+        if (numero.length > 11) return valor;
 
         if (numero.length <= 2) {
 
@@ -1081,47 +1081,19 @@
 
     async function carregarClientes() {
 
-        const {
-            data,
-            error
-        } =
-            await supabaseV2
-                .from(
-                    "clientes_v2"
-                )
-                .select(
-                    "id, nome, whatsapp"
-                )
-                .eq(
-                    "barbearia_id",
-                    obterBarbeariaId()
-                )
-                .order(
-                    "nome",
-                    {
-                        ascending: true
-                    }
-                );
-
-
-        if (error) {
-
-            console.error(
-                "Erro ao carregar clientes para pesquisa:",
-                error
-            );
-
-            clientesDisponiveis =
-                [];
-
-            return;
+        const loja = obterBarbeariaId();
+        const lista = [];
+        for (;;) {
+            const {data,error} = await supabaseV2.from("clientes_v2")
+                .select("id,nome,whatsapp").eq("barbearia_id",loja)
+                .order("nome").order("id").range(lista.length,lista.length+499);
+            if (loja !== obterBarbeariaId()) return;
+            if (error) { clientesDisponiveis=[]; return; }
+            if (!data?.length) break;
+            lista.push(...data);
         }
-
-
-        clientesDisponiveis =
-            data || [];
+        clientesDisponiveis = lista.filter(c=>c.nome!=="Cliente anonimizado" && !String(c.whatsapp).startsWith("anonimizado-"));
     }
-
 
     function validarClienteSelecionado() {
 
@@ -1248,7 +1220,7 @@
             );
 
             avisoCliente.textContent =
-                "✓ Cliente existente encontrado.";
+                "Cadastro existente de " + clienteExato.nome + ". O nome será mantido.";
 
             return;
         }

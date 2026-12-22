@@ -889,7 +889,7 @@ function eg102ValorEmReais(texto) {
                     <div class="financeiro-movimentacao-valor" style="text-align:right">
                         <strong>${formatarDinheiro(total)}</strong>
                         <span style="display:block;font-size:12px;opacity:.72;margin-top:3px">
-                            Pago: ${formatarDinheiro(pago)}
+                            Pago (inclui créditos): ${formatarDinheiro(pago)}
                             ${comanda.status === "pendente"
                                 ? ` · Falta: ${formatarDinheiro(pendente)}`
                                 : ""}
@@ -1094,7 +1094,7 @@ function eg102ValorEmReais(texto) {
                     </div>
 
                     <div class="eg-comanda-metrica eg-pago">
-                        <span style="opacity:.68;font-size:12px">PAGO</span>
+                        <span style="opacity:.68;font-size:12px">PAGO COM CRÉDITOS INCLUÍDOS</span>
                         <strong style="display:block;margin-top:4px">
                             ${formatarDinheiro(pago)}
                         </strong>
@@ -1110,6 +1110,7 @@ function eg102ValorEmReais(texto) {
 
                 ${comanda.status === "pendente"
                     ? `
+                        <section data-credito-comanda aria-live="polite" style="display:grid;gap:8px;overflow-wrap:anywhere"></section>
                         <button
                             type="button"
                             class="botao-primario"
@@ -1129,10 +1130,77 @@ function eg102ValorEmReais(texto) {
 
         modal.style.display = "flex";
 
+        const credito = conteudo.querySelector("[data-credito-comanda]");
+        if (credito) prepararCredito(credito,comanda,modal);
+
         conteudo.querySelector("#financeiro-receber-comanda")
             ?.addEventListener("click", () => {
                 abrirRecebimentoComandaFinanceiro(comanda);
             });
+    }
+
+    async function prepararCredito(area,comanda,modal) {
+        const loja = obterBarbeariaId();
+        const parametros = {p_loja:loja,p_cliente:comanda.cliente_id,p_comanda:comanda.id};
+        const vigente = () => area.isConnected && loja===window.contextoSaaS?.obterBarbeariaId?.();
+        const receber = modal.querySelector("#financeiro-receber-comanda");
+        area.textContent = "Consultando crédito…";
+        let dados;
+        try {
+            const {data,error} = await supabaseV2.rpc("eg108_credito",parametros);
+            if (!vigente()) return;
+            if (error || !data) throw Error();
+            dados = data;
+        } catch {
+            if (vigente()) area.textContent = "Crédito indisponível. Atualize as comandas para conferir.";
+            return;
+        }
+        const saldo = Number(dados.saldo), pendente = Number(dados.pendente);
+        if (pendente !== Number(comanda.valor_pendente)) {
+            receber.disabled = true;
+            area.textContent = "O saldo em aberto mudou. Atualize a lista de comandas.";
+            return;
+        }
+        if (dados.saldo == null || !(saldo > 0 && pendente > 0)) {
+            area.textContent = dados.saldo == null ? "Confira os ajustes antes de usar crédito." : "Sem crédito disponível.";
+            return;
+        }
+        const limite = Math.min(saldo,pendente);
+        area.innerHTML = `<strong>Crédito disponível · ${formatarDinheiro(saldo)}</strong>
+            <label>Quanto deseja usar? (R$)
+                <input style="display:block;width:100%;box-sizing:border-box" inputmode="decimal" type="text" maxlength="13" autocomplete="off">
+            </label>
+            <button type="button" class="botao-secundario" data-usar-credito>Usar crédito</button>
+            <small>Confira a identidade do cliente. O abatimento não gera outra entrada no caixa.</small>`;
+        const campo = area.querySelector("input"), aplicar = area.querySelector("button");
+        campo.value = limite.toFixed(2).replace(".",",");
+        aplicar.onclick = async () => {
+            if (!vigente() || aplicar.disabled) return;
+            const valor = eg102ValorEmReais(campo.value);
+            if (!Number.isFinite(valor) || valor<=0 || valor>limite) {
+                alert("Informe um valor entre R$ 0,01 e "+formatarDinheiro(limite)+".");
+                return;
+            }
+            if (!confirm("Usar "+formatarDinheiro(valor)+" do crédito de "+comanda.cliente_nome+"? Restará pagar "+formatarDinheiro(pendente-valor)+".")) return;
+            aplicar.disabled = receber.disabled = campo.disabled = true;
+            let resposta;
+            try {
+                const {data,error} = await supabaseV2.rpc("eg108_credito",{
+                    ...parametros,p_valor:valor,p_pedido:crypto.randomUUID(),p_saldo:saldo,p_pendente:pendente
+                });
+                if (error || !data?.aplicado) throw Error();
+                resposta = data;
+            } catch {
+                if (vigente()) area.textContent = "Não foi possível confirmar o resultado. Atualize as comandas e confira o saldo antes de tentar novamente.";
+                try { if (vigente()) await carregarComandasFinanceiro(); } catch {}
+                return;
+            }
+            if (!vigente()) return;
+            modal.style.display = "none";
+            alert("Crédito utilizado. "+(resposta.pendente>0 ? "Faltam "+formatarDinheiro(resposta.pendente)+"." : "Comanda fechada.")+" Saldo disponível de "+formatarDinheiro(resposta.saldo)+".");
+            try { await carregarComandasFinanceiro(); }
+            catch { alert("Crédito já utilizado. Atualize a página para conferir a lista."); }
+        };
     }
 
     function abrirRecebimentoComandaFinanceiro(comanda) {
@@ -1254,6 +1322,7 @@ function eg102ValorEmReais(texto) {
                             p_pagamentos: [
                                 {
                                     forma_pagamento: forma,
+                                    pendente_esperado: pendente,
                                     valor: Number(valor.toFixed(2))
                                 }
                             ]

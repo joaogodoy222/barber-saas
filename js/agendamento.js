@@ -754,10 +754,9 @@ const inputClienteCienciaPrivacidade =
     "input",
     function () {
 
-        let numero =
-            inputClienteWhatsapp.value
-                .replace(/\D/g, "")
-                .slice(0, 11);
+        let numero = inputClienteWhatsapp.value.replace(/\D/g, "");
+        if (/^55[0-9]{10,11}$/.test(numero)) numero = numero.slice(2);
+        if (numero.length > 11) return;
 
         if (numero.length <= 2) {
 
@@ -1673,6 +1672,11 @@ if (etapa === 5) {
         return;
     }
 
+    if (![10,11].includes(inputClienteWhatsapp.value.replace(/\D/g, "").length)) {
+        alert("Confira o WhatsApp com DDD.");
+        inputClienteWhatsapp.focus();
+        return;
+    }
     estadoAgendamento.cliente.nome =
         inputClienteNome.value.trim();
 

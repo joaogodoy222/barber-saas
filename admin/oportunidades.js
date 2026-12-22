@@ -328,7 +328,6 @@
             agendamentosMesResp,
             futurosResp,
             clientesResp,
-            concluidosHistoricoResp,
             profissionaisResp,
             metaResp
         ] = await Promise.all([
@@ -347,18 +346,8 @@
                 .in("status", ["agendado", "confirmado"])
                 .order("inicio", { ascending: true }),
 
-            supabaseV2
-                .from("clientes_v2")
-                .select("id,nome,whatsapp")
-                .eq("barbearia_id", barbeariaId),
-
-            supabaseV2
-                .from("agendamentos_v2")
-                .select("id,inicio,cliente_id,status")
-                .eq("barbearia_id", barbeariaId)
-                .eq("status", "concluido")
-                .not("cliente_id", "is", null)
-                .order("inicio", { ascending: false }),
+            paginar(()=>supabaseV2.rpc("listar_clientes_recuperacao", {p_barbearia_id:barbeariaId})
+                .order("ultimo_atendimento")),
 
             paginar(()=>supabaseV2
                 .from("profissionais")
@@ -378,7 +367,6 @@
             agendamentosMesResp,
             futurosResp,
             clientesResp,
-            concluidosHistoricoResp,
             profissionaisResp
         ];
 
@@ -394,7 +382,6 @@
             agendamentosMes: agendamentosMesResp.data || [],
             futuros: futurosResp.data || [],
             clientes: clientesResp.data || [],
-            concluidosHistorico: concluidosHistoricoResp.data || [],
             profissionais: profissionaisResp.data || [],
             meta: Number(metaResp.data?.valor_meta || 0)
         };
@@ -432,26 +419,9 @@
             ? (canceladosMes / totalConsiderado) * 100
             : 0;
 
-        const ultimoPorCliente = new Map();
-        for (const ag of dados.concluidosHistorico) {
-            if (!ag.cliente_id || ultimoPorCliente.has(ag.cliente_id)) continue;
-            ultimoPorCliente.set(ag.cliente_id, new Date(ag.inicio));
-        }
-
-        const clientesComFuturo = new Set(
-            dados.futuros.map(a => a.cliente_id).filter(Boolean)
-        );
-
-        const inativos = dados.clientes
-            .map(cliente => {
-                const ultima = ultimoPorCliente.get(cliente.id);
-                if (!ultima) return null;
-                const dias = diasEntre(agora, ultima);
-                if (dias < 30 || clientesComFuturo.has(cliente.id)) return null;
-                return { ...cliente, ultima, dias };
-            })
-            .filter(Boolean)
-            .sort((a, b) => b.dias - a.dias);
+        const inativos = dados.clientes.map(c=>({
+            ...c, ultima:new Date(c.ultimo_atendimento), dias:Number(c.dias_sem_retorno)
+        }));
 
         const porProfissional = new Map(
             dados.profissionais.map(p => [

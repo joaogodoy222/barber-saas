@@ -343,6 +343,7 @@
                     ""
                 );
 
+            if (/^55[0-9]{10,11}$/.test(numeros)) return numeros.slice(2);
             return numeros || termo;
 
         }
@@ -426,6 +427,7 @@
     function formatarWhatsapp(
         whatsapp
     ) {
+        if (String(whatsapp).startsWith("anonimizado-")) return "Removido";
 
         const numeros =
             String(
@@ -857,6 +859,7 @@
 
 
     function fecharFichaCliente() {
+        sequenciaFicha++;
 
         const modal =
             document.querySelector(
@@ -1154,7 +1157,7 @@
             <details style="margin-top:12px"><summary style="cursor:pointer">Configurar para toda a barbearia</summary>
             <p>Cada agendamento concluído com início após a ativação vale 1 ponto. Alterar a meta muda o custo dos próximos resgates para todos.</p>
             <form style="display:grid;gap:10px;margin:12px 0">
-            <label>Pontos por resgate<input name="meta" type="number" min="1" max="999" step="1" required></label>
+            <label>Pontos por resgate<input name="meta" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,2}" title="Informe um número inteiro de 1 a 999" required></label>
             <label>Benefício<input name="premio" maxlength="120" placeholder="Ex. Barba grátis" required></label>
             <button type="submit" class="botao-principal-admin">Salvar regra</button></form></details>`;
             area.querySelector('[data-saldo]').textContent=meta?
@@ -1174,7 +1177,7 @@
                 e.preventDefault();
                 const texto=f.elements.premio.value.trim();
                 if(!texto){msg.textContent='Preencha o benefício.';return}
-                if(confirm('Aplicar esta regra a todos os clientes da barbearia?'))executar('salvar',{p_meta:f.elements.meta.valueAsNumber,p_premio:texto});
+                if(confirm('Aplicar esta regra a todos os clientes da barbearia?'))executar('salvar',{p_meta:Number(f.elements.meta.value),p_premio:texto});
             };
             if(historico?.length){
                 const h=document.createElement('details');
@@ -1191,7 +1194,21 @@
         executar('ver');
     }
 
+    let sequenciaFicha = 0;
+
+    function dadosConta(agendamento) {
+        const item = agendamento.conta;
+        if (!item) return agendamento.status === 'concluido' ? '<div>Sem comanda registrada</div>' : '';
+        const linhas = ['Recebido ' + formatarDinheiro(item.recebido)];
+        if (item.usado) linhas.push('Crédito usado ' + formatarDinheiro(item.usado));
+        if (item.gerado) linhas.push('Crédito gerado ' + formatarDinheiro(item.gerado));
+        linhas.push(item.pendente ? 'Em aberto ' + formatarDinheiro(item.pendente) : 'Quitada');
+        return '<div style="margin-top:6px;font-size:14px">' + linhas.join(' · ') + '</div>';
+    }
+
     async function abrirFichaCliente(cliente) {
+        const loja = obterBarbeariaId(), numero = ++sequenciaFicha;
+        const atual = () => numero === sequenciaFicha && loja === window.contextoSaaS?.obterBarbeariaId?.();
 
         garantirModalCliente();
 
@@ -1231,108 +1248,48 @@
 
         try {
 
-            const {
-                data: agendamentos,
-                error: erroAgendamentos
-            } =
-                await supabaseV2
-                    .from("agendamentos_v2")
-                    .select(
-                        `
-                        id,
-                        inicio,
-                        fim,
-                        status,
-                        valor_total
-                        `
-                    )
-                    .eq(
-                        "barbearia_id",
-                        obterBarbeariaId()
-                    )
-                    .eq(
-                        "cliente_id",
-                        cliente.id
-                    )
-                    .order(
-                        "inicio",
-                        {
-                            ascending: false
-                        }
-                    );
-
-
-            if (erroAgendamentos) {
-                throw erroAgendamentos;
-            }
-
-
-            const listaAgendamentos =
-                agendamentos || [];
-
-            const idsAgendamentos =
-                listaAgendamentos.map(
-                    function (item) {
-                        return item.id;
+            const admin = window.contextoSaaS?.obterPapel?.() === 'admin';
+            let ficha, listaAgendamentos = [];
+            if (admin) {
+                const {data,error} = await supabaseV2.rpc('eg108_ficha',{p_loja:loja,p_cliente:cliente.id});
+                if (!atual()) return;
+                if (error || !data) throw error || Error('Ficha indisponível');
+                ficha = data;
+                cliente = {...cliente,nome:data.nome,whatsapp:data.whatsapp,visitas:data.visitas,total_gasto:data.total,ultimo_atendimento:data.ultimo_atendimento};
+                nome.textContent = cliente.nome;
+                listaAgendamentos = data.historico;
+            } else {
+                // As consultas de profissionais continuam sujeitas ao acesso por linha.
+                for (;;) {
+                    const offset = listaAgendamentos.length;
+                    const {data,error} = await supabaseV2.from('agendamentos_v2')
+                        .select('id,inicio,fim,status,valor_total').eq('barbearia_id',loja)
+                        .eq('cliente_id',cliente.id).order('inicio',{ascending:false}).order('id')
+                        .range(offset,offset+39);
+                    if (!atual()) return;
+                    if (error) throw error;
+                    if (!data?.length) break;
+                    const itens = await supabaseV2.from('agendamento_servicos')
+                        .select('agendamento_id,nome_servico,preco,duracao_minutos')
+                        .in('agendamento_id',data.map(a=>a.id));
+                    if (!atual()) return;
+                    if (itens.error) throw itens.error;
+                    for (const a of data) {
+                        a.servicos = itens.data.filter(i=>i.agendamento_id===a.id);
+                        listaAgendamentos.push(a);
                     }
-                );
-
-
-            let servicos = [];
-
-
-            if (idsAgendamentos.length) {
-
-                const {
-                    data,
-                    error
-                } =
-                    await supabaseV2
-                        .from("agendamento_servicos")
-                        .select(
-                            `
-                            agendamento_id,
-                            nome_servico,
-                            preco,
-                            duracao_minutos
-                            `
-                        )
-                        .in(
-                            "agendamento_id",
-                            idsAgendamentos
-                        );
-
-
-                if (error) {
-                    throw error;
                 }
-
-
-                servicos =
-                    data || [];
-
             }
-
-
             const historicoHtml =
                 listaAgendamentos.length
                     ? listaAgendamentos
                         .map(
                             function (agendamento) {
 
-                                const servicosDoAgendamento =
-                                    servicos.filter(
-                                        function (servico) {
-
-                                            return (
-                                                String(servico.agendamento_id) ===
-                                                String(agendamento.id)
-                                            );
-
-                                        }
-                                    );
-
-
+                                const servicosDoAgendamento = agendamento.servicos || [];
+                                const produtosHtml = (agendamento.produtos||[]).map(p =>
+                                    '<div>'+Number(p.quantidade).toLocaleString('pt-BR')+' × '+escaparHtml(p.nome)+' · '+formatarDinheiro(p.valor)+'</div>'
+                                ).join('');
                                 const servicosHtml =
                                     servicosDoAgendamento.length
                                         ? servicosDoAgendamento
@@ -1375,11 +1332,12 @@
                                         </div>
 
                                         <div class="historico-cliente-servicos">
-                                            ${servicosHtml}
+                                            ${servicosHtml}${produtosHtml}
                                         </div>
 
                                         <div class="historico-cliente-valor">
-                                            Total: ${formatarDinheiro(agendamento.valor_total)}
+                                            ${admin ? "Total" : "Serviços"}: ${formatarDinheiro(agendamento.valor_total)}
+                                            ${admin ? dadosConta(agendamento) : ""}
                                         </div>
 
                                     </article>
@@ -1463,13 +1421,22 @@
                 >
                     <div class="ficha-cliente-resumo">
                         <div class="ficha-cliente-info">
-                            <span>Total gasto</span>
+                            <span>Total consumido</span>
                             <strong>
                                 ${formatarDinheiro(cliente.total_gasto)}
                             </strong>
                         </div>
                     </div>
 
+                    ${ficha && !clienteEstaAnonimizado(cliente) ? `
+                    <div class="ficha-cliente-resumo" style="margin-top:10px">
+                        <div class="ficha-cliente-info"><span>Crédito disponível</span>
+                            <strong>${ficha.saldo == null ? 'Conferir ajustes' : formatarDinheiro(ficha.saldo)}</strong></div>
+                        <div class="ficha-cliente-info"><span>Comandas em aberto</span>
+                            <strong>${formatarDinheiro(ficha.pendente)}</strong></div>
+                    </div>
+                    <p style="margin:10px 0;font-size:14px">O total inclui serviços e produtos de atendimentos concluídos, mesmo com pagamento pendente.
+                    ${ficha.saldo>0 ? 'Para usar o crédito, abra uma comanda pendente em Financeiro → Comandas.' : ''}</p>` : ''}
                     <h3 class="ficha-cliente-historico-titulo">
                         Histórico de agendamentos
                     </h3>
@@ -1613,6 +1580,7 @@
 
         } catch (erro) {
 
+            if (!atual()) return;
             console.error(
                 "Erro ao carregar ficha do cliente:",
                 erro
@@ -2180,6 +2148,12 @@
     // =====================================================
 
     function iniciarClientes() {
+        const tabela = document.querySelector('#lista-clientes')?.closest('table');
+        const total = Array.from(tabela?.querySelectorAll('th') || []).find(th=>th.textContent.trim()==='Total gasto');
+        if (total) {
+            total.textContent='Total consumido';
+            total.title='Serviços e produtos dos atendimentos concluídos, inclusive pendências';
+        }
 
         buscarElementos();
 
@@ -2322,6 +2296,7 @@ const dig = v =>
     String(v || "").replace(/\D/g, "");
 
 const wa = v => {
+    if (String(v).startsWith("anonimizado-")) return "";
     const n = dig(v);
 
     if (n.length === 10 || n.length === 11) {
@@ -2682,22 +2657,9 @@ async function carregarCandidatosRecuperacao() {
         return [];
     }
 
-    const {
-        data,
-        error
-    } =
-        await supabaseV2.rpc(
-            "listar_clientes_recuperacao",
-            {
-                p_barbearia_id:
-                    barbeariaId
-            }
-        );
-
-    if (error) {
-        throw error;
-    }
-
+    const data = await paginasRecuperacao(() => supabaseV2.rpc(
+        'listar_clientes_recuperacao',{p_barbearia_id:barbeariaId}
+    ));
     return (data || [])
         .map(
             c => ({
@@ -2718,7 +2680,24 @@ async function carregarCandidatosRecuperacao() {
 }
 
 
+async function paginasRecuperacao(criar) {
+    const itens = [];
+    for (;;) {
+        const {data,error} = await criar().range(itens.length,itens.length+499);
+        if (error) throw error;
+        if (!data?.length) return itens;
+        itens.push(...data);
+    }
+}
+
 async function carregarDetalhes(lista) {
+    if (lista.length>40) {
+        const mapa = new Map();
+        for (let i=0;i<lista.length;i+=40) {
+            for (const [k,v] of await carregarDetalhes(lista.slice(i,i+40))) mapa.set(k,v);
+        }
+        return mapa;
+    }
 
     const ids =
         lista
@@ -2893,47 +2872,9 @@ async function carregarDetalhes(lista) {
 
 async function carregarRecuperacoes() {
 
-    const {
-        data,
-        error
-    } =
-        await supabaseV2
-            .from(
-                "recuperacao_clientes"
-            )
-            .select(
-                `
-                id,
-                cliente_id,
-                contatado_em,
-                ultima_visita_em,
-                recuperado_em,
-                agendamento_recuperado_id,
-                valor_recuperado,
-                status,
-                criado_em
-                `
-            )
-            .eq(
-                "barbearia_id",
-                bid()
-            )
-            .order(
-                "contatado_em",
-                {
-                    ascending:
-                        false
-                }
-            );
-
-    if (error) {
-        throw error;
-    }
-
-    recuperacoes =
-        data ||
-        [];
-
+    recuperacoes = await paginasRecuperacao(()=>supabaseV2.from('recuperacao_clientes')
+        .select('id,cliente_id,contatado_em,ultima_visita_em,recuperado_em,agendamento_recuperado_id,valor_recuperado,status,criado_em')
+        .eq('barbearia_id',bid()).order('contatado_em',{ascending:false}).order('id'));
     return recuperacoes;
 
 }
@@ -2998,49 +2939,14 @@ async function sincronizarRecuperacoes() {
         )
             .toISOString();
 
-    const {
-        data,
-        error
-    } =
-        await supabaseV2
-            .from(
-                "agendamentos_v2"
-            )
-            .select(
-                "id,cliente_id,inicio,status,valor_total"
-            )
-            .eq(
-                "barbearia_id",
-                bid()
-            )
-            .eq(
-                "status",
-                "concluido"
-            )
-            .in(
-                "cliente_id",
-                clienteIds
-            )
-            .gt(
-                "inicio",
-                contatoMaisAntigo
-            )
-            .order(
-                "inicio",
-                {
-                    ascending:
-                        true
-                }
-            );
-
-    if (error) {
-        throw error;
+    const concluidos = [];
+    for (let i=0;i<clienteIds.length;i+=40) {
+        const lote = await paginasRecuperacao(()=>supabaseV2.from('agendamentos_v2')
+            .select('id,cliente_id,inicio,status,valor_total')
+            .eq('barbearia_id',bid()).eq('status','concluido').in('cliente_id',clienteIds.slice(i,i+40))
+            .gt('inicio',contatoMaisAntigo).lte('inicio',new Date().toISOString()).order('inicio').order('id'));
+        concluidos.push(...lote);
     }
-
-    const concluidos =
-        data ||
-        [];
-
     let alterou =
         false;
 
@@ -3073,10 +2979,9 @@ async function sincronizarRecuperacoes() {
             continue;
         }
 
-        const agora =
-            new Date()
-                .toISOString();
-
+        const produtos = await supabaseV2.rpc('eg_total_produtos_v1',{loja:bid(),agenda:retorno.id});
+        if (produtos.error) throw produtos.error;
+        const agora = new Date().toISOString();
         const {
             error:
                 erroAtualizacao
@@ -3096,7 +3001,7 @@ async function sincronizarRecuperacoes() {
                         retorno.id,
 
                     valor_recuperado:
-                        Number(
+                        Number(produtos.data||0) + Number(
                             retorno.valor_total ||
                             0
                         ),
@@ -3308,36 +3213,7 @@ async function chamar(
 
     }
 
-    try {
-
-        await registrarContato(
-            c
-        );
-
-        window.open(
-            `https://wa.me/${n}?text=${encodeURIComponent(mensagem(c, d))}`,
-            "_blank",
-            "noopener,noreferrer"
-        );
-
-        ocupado =
-            false;
-
-        await render();
-
-    } catch (e) {
-
-        console.error(
-            "Erro ao registrar contato de recuperação:",
-            e
-        );
-
-        alert(
-            "Não foi possível registrar o contato de recuperação."
-        );
-
-    }
-
+    window.open(`https://wa.me/${n}?text=${encodeURIComponent(mensagem(c,d))}`, "_blank", "noopener,noreferrer");
 }
 
 function metricasRecuperacao() {
@@ -3430,7 +3306,7 @@ function statusCliente(c) {
                 "recuperado",
 
             titulo:
-                "Recuperado",
+                "Inativo novamente",
 
             detalhe:
                 `${dinheiro(ultima.valor_recuperado)} em ${fmt(ultima.recuperado_em)}`
@@ -3589,7 +3465,7 @@ async function render() {
                     </h2>
 
                     <p>
-                        Registre o contato e acompanhe automaticamente quem retornou e quanto foi recuperado.
+                        Após enviar a mensagem pelo WhatsApp, clique em “Confirmar contato” para acompanhar o retorno.
                     </p>
 
                 </div>
@@ -3733,7 +3609,7 @@ async function render() {
                                                 </small>
                                             </div>
 
-                                            <button
+                                            <div style="display:grid;gap:6px"><button
                                                 class="rec-wa"
                                                 data-c="${esc(c.id)}"
                                                 type="button"
@@ -3745,6 +3621,8 @@ async function render() {
                                                         : "Chamar no WhatsApp"
                                                 }
                                             </button>
+                                ${aberta ? '' : `<button class="rec-wa" style="color:inherit;background:transparent;border:1px solid currentColor" data-confirmar-contato="${esc(c.id)}" type="button">Confirmar contato</button>`}
+                                </div>
 
                                         </article>
                                     `;
@@ -3786,6 +3664,16 @@ async function render() {
                     )
             );
 
+        p.querySelectorAll('[data-confirmar-contato]').forEach(botao => {
+            botao.onclick = async () => {
+                const c = todos.find(x=>String(x.id)===botao.dataset.confirmarContato);
+                if (!c || !acesso() || !confirm('Você já enviou a mensagem para '+c.nome+'?')) return;
+                botao.disabled = true;
+                try { await registrarContato(c); await render(); }
+                catch { alert('Não foi possível registrar o contato. Atualize a lista.'); }
+                finally { botao.disabled = false; }
+            };
+        });
         p
             .querySelectorAll(
                 "[data-c]"
