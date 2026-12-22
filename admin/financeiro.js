@@ -1,3 +1,10 @@
+// Aceita reais com até duas casas decimais. Não descarta a vírgula digitada.
+function eg102ValorEmReais(texto) {
+    const valor = String(texto ?? '').trim();
+    if (!/^\d{1,10}(?:[.,]\d{1,2})?$/.test(valor)) return NaN;
+    return Number(valor.replace(',', '.'));
+}
+
 (function () {
     "use strict";
 
@@ -1161,9 +1168,7 @@
                     <span style="display:block;margin-bottom:6px">Valor recebido</span>
                     <input
                         id="financeiro-comanda-valor"
-                        type="number"
-                        min="0.01"
-                        step="0.01"
+                        type="text" inputmode="decimal" autocomplete="off"
                         value="${pendente.toFixed(2)}"
                         required
                         style="width:100%;padding:12px;border-radius:10px"
@@ -1199,9 +1204,9 @@
         const resumo = conteudo.querySelector("#financeiro-comanda-recebimento-resumo");
 
         const atualizarResumo = () => {
-            const valor = Number(input?.value || 0);
+            const valor = eg102ValorEmReais(input?.value);
             if (!Number.isFinite(valor) || valor <= 0) {
-                resumo.textContent = "Informe um valor maior que zero.";
+                resumo.textContent = "Digite um valor positivo, como 12,50, sem separador de milhar.";
                 return;
             }
 
@@ -1227,7 +1232,7 @@
                 evento.preventDefault();
 
                 const forma = conteudo.querySelector("#financeiro-comanda-forma")?.value;
-                const valor = Number(input?.value || 0);
+                const valor = eg102ValorEmReais(input?.value);
                 const botao = conteudo.querySelector("#financeiro-confirmar-recebimento");
 
                 if (!forma || !Number.isFinite(valor) || valor <= 0) {
@@ -4773,10 +4778,10 @@ async function buscarRealizado() {
 }
 
 async function salvarMeta(valor) {
-    const numero = Number(valor);
+    const numero = eg102ValorEmReais(valor);
 
     if (!Number.isFinite(numero) || numero <= 0) {
-        alert("Digite uma meta maior que zero.");
+        alert("Digite uma meta positiva, como 1500,50, sem separador de milhar.");
         return;
     }
 
@@ -4809,7 +4814,7 @@ function mostrarFormulario(painel, valor = "") {
         </div>
         <div class="metas-corpo">
             <div class="metas-form">
-                <input id="meta-valor-saas" type="number" min="1" step="0.01"
+                <input id="meta-valor-saas" type="text" inputmode="decimal" autocomplete="off"
                     placeholder="Ex.: 30000" value="${valor}">
                 <button class="metas-salvar" type="button">Salvar meta</button>
             </div>
@@ -6854,7 +6859,7 @@ window.adminFechamentoComissoes = {
         <form>
         <label>Descrição<input required maxlength="140" name="descricao"></label>
         <label>Categoria<input maxlength="60" name="categoria" placeholder="Ex. Aluguel"></label>
-        <label>Valor (R$)<input required type="number" min="0.01" max="99999999.99" step="0.01" name="valor"></label>
+        <label>Valor (R$)<input required type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 12,50" name="valor"></label>
         <label>Data<input type="date" name="data" required></label>
         <button type="submit">Salvar despesa</button><button type="button" data-cancel>Cancelar</button></form></details>
         <p role="status"></p><div data-list></div></fieldset>`;
@@ -6881,7 +6886,7 @@ window.adminFechamentoComissoes = {
             }
             q('[data-info]').textContent=(d.faltam?d.faltam+' item(ns) sem custo histórico. O lucro não pôde ser calculado. ':'')+
               (d.zerados?d.zerados+' item(ns) com custo cadastrado em zero. ':'')+
-              'Comissões usam a taxa do fechamento ou a taxa atual do profissional enquanto estiverem em aberto. O resultado depende das despesas lançadas.';
+              'Comissões fechadas seguem a taxa do fechamento, com ajuste de centavos entre meses. As abertas usam a taxa atual do profissional. O resultado depende das despesas lançadas.';
             lista.replaceChildren();
             if(!d.itens.length)lista.textContent='Nenhuma despesa neste mês.';
             for(const x of d.itens){
@@ -6923,8 +6928,13 @@ window.adminFechamentoComissoes = {
             e.preventDefault();
             if(!campos.descricao.value.trim()){msg.textContent='Informe uma descrição.';return}
             if(!campos.data.value.startsWith(mesAtual)){msg.textContent='Escolha uma data do mês selecionado.';return}
+            const valor=eg102ValorEmReais(campos.valor.value);
+            if(!Number.isFinite(valor)||valor<=0||valor>99999999.99){
+                msg.textContent='Informe um valor entre 0,01 e 99999999,99, sem separador de milhar.';
+                campos.valor.focus();return;
+            }
             if(!uuid)uuid=edicao?.id||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?r:r&3|8).toString(16)});
-            consultar({acao:edicao?'editar':'nova',id:uuid,versao:edicao?.versao,descricao:campos.descricao.value.trim(),categoria:campos.categoria.value.trim(),valor:campos.valor.valueAsNumber,data:campos.data.value});
+            consultar({acao:edicao?'editar':'nova',id:uuid,versao:edicao?.versao,descricao:campos.descricao.value.trim(),categoria:campos.categoria.value.trim(),valor,data:campos.data.value});
         };
         q('[data-cancel]').onclick=reset;
         q('[data-load]').onclick=mes.onchange=()=>consultar();

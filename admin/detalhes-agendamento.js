@@ -1711,6 +1711,13 @@
     // CONCLUIR
     // =====================================================
 
+    // Aceita reais com até duas casas decimais. Não descarta a vírgula digitada.
+    function lerValorFinalizacao(texto) {
+        const valor = String(texto ?? '').trim();
+        if (!/^\d{1,10}(?:[.,]\d{1,2})?$/.test(valor)) return NaN;
+        return Number(valor.replace(',', '.'));
+    }
+
     function abrirFinalizacaoAtendimento() {
 
         if (!agendamentoAtual) {
@@ -1787,7 +1794,7 @@
 
                 <div id="finalizacao-unico" style="display:none;margin-top:16px;">
                     <label for="finalizacao-valor" style="display:block;margin-bottom:8px;font-size:12px;font-weight:800;">Valor pago</label>
-                    <input id="finalizacao-valor" type="number" min="0.01" step="0.01" placeholder="0,00" style="width:100%;min-height:46px;padding:0 12px;box-sizing:border-box;border:1px solid var(--cor-borda);border-radius:10px;background:var(--cor-superficie-2);color:var(--cor-texto);font:inherit;">
+                    <input id="finalizacao-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" style="width:100%;min-height:46px;padding:0 12px;box-sizing:border-box;border:1px solid var(--cor-borda);border-radius:10px;background:var(--cor-superficie-2);color:var(--cor-texto);font:inherit;">
                 </div>
 
                 <div id="finalizacao-dividido" style="display:none;margin-top:18px;">
@@ -1877,13 +1884,18 @@
             if (forma.value === "nenhum" || !forma.value) return 0;
             if (forma.value === "dividido") {
                 return Array.from(parcelas.querySelectorAll(".finalizacao-parcela-valor"))
-                    .reduce((acc, input) => acc + Number(input.value || 0), 0);
+                    .reduce((acc, input) => acc + lerValorFinalizacao(input.value || "0"), 0);
             }
-            return Number(valorUnico.value || 0);
+            return lerValorFinalizacao(valorUnico.value || "0");
         }
 
         function atualizarPrevia() {
             const totalPago = totalInformado();
+            if (!Number.isFinite(totalPago)) {
+                previa.style.display='block';
+                previa.textContent='Confira os valores. Use até duas casas decimais, como 12,50, sem separador de milhar.';
+                return;
+            }
             const diferenca = Number((totalPago - valorTotal).toFixed(2));
 
             if (!forma.value) {
@@ -1915,7 +1927,7 @@
                     <option value="credito">Crédito</option>
                     <option value="outro">Outro</option>
                 </select>
-                <input class="finalizacao-parcela-valor" type="number" min="0.01" step="0.01" value="${escaparHtml(valorInicial)}" placeholder="R$" style="min-height:42px;padding:0 10px;border:1px solid var(--cor-borda);border-radius:9px;background:var(--cor-superficie-2);color:var(--cor-texto);">
+                <input class="finalizacao-parcela-valor" type="text" inputmode="decimal" autocomplete="off" value="${escaparHtml(valorInicial)}" placeholder="R$" style="min-height:42px;padding:0 10px;border:1px solid var(--cor-borda);border-radius:9px;background:var(--cor-superficie-2);color:var(--cor-texto);">
                 <button class="finalizacao-parcela-remover" type="button" aria-label="Remover" style="border:1px solid var(--cor-borda);border-radius:9px;background:var(--cor-superficie-2);color:var(--cor-texto);cursor:pointer;">×</button>
             `;
             parcelas.appendChild(linha);
@@ -1928,7 +1940,7 @@
 
         function atualizarSoma() {
             const total = totalInformado();
-            soma.textContent = `Total informado: ${formatarDinheiro(total)} | Atendimento: ${formatarDinheiro(valorTotal)}`;
+            soma.textContent = !Number.isFinite(total) ? "Confira os valores das parcelas." : `Total informado: ${formatarDinheiro(total)} | Atendimento: ${formatarDinheiro(valorTotal)}`;
             atualizarPrevia();
         }
 
@@ -1988,9 +2000,9 @@
 
                 for (const linha of linhas) {
                     const formaParcela = linha.querySelector(".finalizacao-parcela-forma").value;
-                    const valorParcela = Number(linha.querySelector(".finalizacao-parcela-valor").value || 0);
+                    const valorParcela = lerValorFinalizacao(linha.querySelector(".finalizacao-parcela-valor").value);
 
-                    if (!formaParcela || valorParcela <= 0) {
+                    if (!formaParcela || !Number.isFinite(valorParcela) || valorParcela <= 0) {
                         status.textContent = "Preencha corretamente todas as formas e valores.";
                         return;
                     }
@@ -2001,9 +2013,9 @@
                     });
                 }
             } else if (forma.value !== "nenhum") {
-                const valorPago = Number(valorUnico.value || 0);
+                const valorPago = lerValorFinalizacao(valorUnico.value || "0");
 
-                if (valorPago <= 0) {
+                if (!Number.isFinite(valorPago) || valorPago <= 0) {
                     status.textContent = "Informe o valor realmente pago pelo cliente.";
                     return;
                 }
