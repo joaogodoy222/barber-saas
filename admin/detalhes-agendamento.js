@@ -24,6 +24,25 @@
     let modal = null;
 
     let agendamentoAtual = null;
+    let versaoDetalhe = 0;
+
+    function encerrado(a) {
+        return !a || ["cancelado", "concluido", "nao_compareceu"].includes(a.status);
+    }
+
+    // Se outra aba mudou a reserva, a atualização não deve atingir a nova versão.
+    async function alterarRegistroExibido(atual, valores) {
+        const {data,error} = await supabaseV2.from("agendamentos_v2")
+            .update(valores)
+            .eq("barbearia_id", obterBarbeariaId())
+            .eq("id", atual.id).eq("status", atual.status)
+            .eq("inicio", atual.inicio).eq("fim", atual.fim)
+            .eq("profissional_id", atual.profissional_id)
+            .eq("cliente_id", atual.cliente_id)
+            .select("id").maybeSingle();
+        if (error) throw new Error("Não foi possível confirmar a alteração. Confira a agenda.");
+        if (!data) throw new Error("O atendimento mudou em outra tela. Atualize a agenda e abra os detalhes novamente.");
+    }
 
 
     // =====================================================
@@ -144,6 +163,8 @@
 
             confirmado:
                 "Confirmado",
+            em_atendimento: "Em atendimento",
+            nao_compareceu: "Não compareceu",
 
             concluido:
                 "Conclu\u00eddo",
@@ -840,6 +861,7 @@
 
 
     function fecharModal() {
+        versaoDetalhe++;
 
         if (!modal) {
 
@@ -867,8 +889,9 @@
         agendamentoId
     ) {
 
+        const versao = ++versaoDetalhe;
+        agendamentoAtual = null;
         criarModal();
-
 
         const conteudo =
             modal.querySelector(
@@ -1064,6 +1087,7 @@
                 [];
 
 
+            if (versao !== versaoDetalhe) return;
             agendamentoAtual = {
 
                 ...agendamento,
@@ -1079,6 +1103,7 @@
 
 
         } catch (erro) {
+            if (versao !== versaoDetalhe) return;
 
             console.error(
                 "Erro nos detalhes do agendamento:",
@@ -1396,12 +1421,7 @@
         `;
 
 
-        const finalizado =
-            agendamento.status ===
-                "concluido" ||
-            agendamento.status ===
-                "cancelado";
-
+        const finalizado = encerrado(agendamento);
 
         const confirmacaoStatus =
             agendamento.confirmacao_status ||
@@ -1588,15 +1608,8 @@
         }
 
 
-        if (
-            agendamentoAtual.status ===
-                "concluido" ||
-            agendamentoAtual.status ===
-                "cancelado"
-        ) {
-            return;
-        }
-
+        const atual = agendamentoAtual;
+        if (encerrado(atual)) return;
 
         const statusMensagem =
             modal.querySelector(
@@ -1634,42 +1647,8 @@
                     .toISOString();
 
 
-            const {
-                error
-            } =
-                await supabaseV2
-                    .from(
-                        "agendamentos_v2"
-                    )
-                    .update({
-                        confirmacao_status:
-                            novoStatus,
-                        confirmacao_respondida_em:
-                            agora
-                    })
-                    .eq(
-                        "barbearia_id",
-                        obterBarbeariaId()
-                    )
-                    .eq(
-                        "id",
-                        agendamentoAtual.id
-                    );
-
-
-            if (error) {
-
-                console.error(
-                    "Erro ao atualizar confirmação:",
-                    error
-                );
-
-                throw new Error(
-                    "Não foi possível atualizar a confirmação."
-                );
-            }
-
-
+            await alterarRegistroExibido(atual, {confirmacao_status: novoStatus, confirmacao_respondida_em: agora});
+            if (atual !== agendamentoAtual) return;
             agendamentoAtual.confirmacao_status =
                 novoStatus;
 
@@ -1690,6 +1669,7 @@
             await atualizarPainel();
 
         } catch (erro) {
+            if (atual !== agendamentoAtual) return;
 
             console.error(
                 erro
@@ -1720,16 +1700,7 @@
 
     function abrirFinalizacaoAtendimento() {
 
-        if (!agendamentoAtual) {
-            return;
-        }
-
-        if (
-            agendamentoAtual.status === "concluido" ||
-            agendamentoAtual.status === "cancelado"
-        ) {
-            return;
-        }
+        if (encerrado(agendamentoAtual)) return;
 
         const anterior = document.querySelector("#modal-finalizar-atendimento-overlay");
         if (anterior) anterior.remove();
@@ -2117,14 +2088,8 @@
 
     async function cancelarAgendamento() {
 
-        if (
-            !agendamentoAtual
-        ) {
-
-            return;
-
-        }
-
+        const atual = agendamentoAtual;
+        if (encerrado(atual)) return;
 
         const confirmou =
             window.confirm(
@@ -2165,41 +2130,8 @@
 
         try {
 
-            const {
-                error
-            } =
-                await supabaseV2
-                    .from(
-                        "agendamentos_v2"
-                    )
-                    .update({
-                        status:
-                            "cancelado"
-                    })
-                    .eq(
-                        "barbearia_id",
-                        obterBarbeariaId()
-                    )
-                    .eq(
-                        "id",
-                        agendamentoAtual.id
-                    );
-
-
-            if (error) {
-
-                console.error(
-                    "Erro ao cancelar agendamento:",
-                    error
-                );
-
-                throw new Error(
-                    "N\u00e3o foi poss\u00edvel cancelar o agendamento."
-                );
-
-            }
-
-
+            await alterarRegistroExibido(atual, {status: "cancelado"});
+            if (atual !== agendamentoAtual) return;
             agendamentoAtual.status =
                 "cancelado";
 
@@ -2215,6 +2147,7 @@
 
 
         } catch (erro) {
+            if (atual !== agendamentoAtual) return;
 
             console.error(
                 erro

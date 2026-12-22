@@ -1,3 +1,28 @@
+// A agenda, o cadastro manual e os encaixes devem respeitar o mesmo expediente.
+window.egExpedienteDoDia = async function (loja, data, diaSemana, ids = null) {
+    if (!loja || !data || (ids && !ids.every(Boolean))) return {error: new Error("Confira o profissional e a data.")};
+    let normal = supabaseV2.from("horarios_profissionais")
+        .select("profissional_id,hora_inicio,hora_fim")
+        .eq("dia_semana", diaSemana).eq("ativo", true);
+    let especiais = supabaseV2.from("excecoes_expediente")
+        .select("profissional_id,tipo,hora_inicio,hora_fim")
+        .eq("barbearia_id", loja).eq("data", data);
+    if (ids) {
+        normal = normal.in("profissional_id", ids);
+        especiais = especiais.in("profissional_id", ids);
+    }
+    const [padrao, alteracoes] = await Promise.all([normal, especiais]);
+    const error = padrao.error || alteracoes.error;
+    if (error) return {error};
+    const excecoes = alteracoes.data || [];
+    const alterados = new Set(excecoes.map(e => e.profissional_id));
+    const turnos = (padrao.data || []).filter(t => !alterados.has(t.profissional_id));
+    for (const e of excecoes) {
+        if (e.tipo === "horario_especial" && e.hora_inicio && e.hora_fim) turnos.push(e);
+    }
+    return {data: turnos};
+};
+
 (function () {
 
     "use strict";
@@ -1010,6 +1035,8 @@
         const nomes = {
             agendado: "Agendado",
             confirmado: "Confirmado",
+            em_atendimento: "Em atendimento",
+            nao_compareceu: "Não compareceu",
             concluido: "Conclu\u00eddo",
             cancelado: "Cancelado"
         };
@@ -1429,12 +1456,7 @@
                 resultadoBloqueios
             ] =
                 await Promise.all([
-                    supabaseV2
-                        .from("horarios_profissionais")
-                        .select("profissional_id, hora_inicio, hora_fim")
-                        .in("profissional_id", ids)
-                        .eq("dia_semana", diaSemana)
-                        .eq("ativo", true),
+                    window.egExpedienteDoDia(obterBarbeariaId(), dataISOSelecionada, diaSemana, ids),
 
                     supabaseV2
                         .from("agendamentos_v2")
@@ -1682,9 +1704,22 @@
     }
 
 
+    // Um bloqueio deve poder ser visto e removido mesmo num dia fechado.
+    function faixaVisivel(expediente, agendamentos, bloqueios) {
+        const faixas = expediente.slice();
+        for (const evento of [...agendamentos, ...bloqueios]) {
+            const mi = minutosDoTimestamp(evento.inicio);
+            const mf = minutosDoTimestamp(evento.fim);
+            const hora = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+            faixas.push({hora_inicio: hora(mi), hora_fim: hora(mf > mi ? mf : 1440)});
+        }
+        return faixas;
+    }
+
     function renderizarTimelineEquipe(expediente, agendamentos, bloqueios, clientes) {
         timelineAgenda.innerHTML = "";
 
+        expediente = faixaVisivel(expediente, agendamentos, bloqueios);
         if (!expediente.length) {
             timelineAgenda.innerHTML = `
                 <div class="estado-carregando-admin">Sem expediente para este dia.</div>
@@ -1938,25 +1973,7 @@
 
                     // EXPEDIENTE
 
-                    supabaseV2
-                        .from(
-                            "horarios_profissionais"
-                        )
-                        .select(
-                            "hora_inicio, hora_fim"
-                        )
-                        .eq(
-                            "profissional_id",
-                            obterProfissionalSelecionadoId()
-                        )
-                        .eq(
-                            "dia_semana",
-                            diaSemana
-                        )
-                        .eq(
-                            "ativo",
-                            true
-                        ),
+                    window.egExpedienteDoDia(obterBarbeariaId(), dataISOSelecionada, diaSemana, [obterProfissionalSelecionadoId()]),
 
 
                     // AGENDAMENTOS
@@ -2227,7 +2244,7 @@
                 function (item) {
 
                     return (
-                        item.status !== "cancelado" &&
+                        item.status !== "cancelado" && item.status !== "nao_compareceu" &&
                         item.status !== "concluido"
                     );
 
@@ -2371,6 +2388,7 @@
             "";
 
 
+        expediente = faixaVisivel(expediente, agendamentos, bloqueios);
         if (!expediente.length) {
 
             timelineAgenda.innerHTML = `
@@ -2920,6 +2938,12 @@
     // REMOVER BLOQUEIO
     // =====================================================
 
+    function atualizarEsperaDoDia() {
+        if (document.querySelector("#pagina-agenda.ativa")) {
+            window.adminListaEspera?.analisar?.();
+        }
+    }
+
     async function removerBloqueio(id) {
 
         if (!id) {
@@ -2971,6 +2995,7 @@
             }
 
 
+            atualizarEsperaDoDia();
             await carregarAgenda();
 
 
@@ -3277,6 +3302,7 @@
 
                 fecharModal();
 
+                atualizarEsperaDoDia();
                 await carregarAgenda();
 
                 alert(
@@ -3353,6 +3379,7 @@
             fecharModal();
 
 
+            atualizarEsperaDoDia();
             await carregarAgenda();
 
 
@@ -3476,6 +3503,7 @@
                             novaData;
 
 
+                        atualizarEsperaDoDia();
                         await carregarAgenda();
 
                     }
@@ -3505,6 +3533,7 @@
                             novaData;
 
 
+                        atualizarEsperaDoDia();
                         await carregarAgenda();
 
                     }
@@ -3524,6 +3553,7 @@
                             dataHojeBarbearia();
 
 
+                        atualizarEsperaDoDia();
                         await carregarAgenda();
 
                     }
@@ -3552,6 +3582,7 @@
                             );
 
 
+                        atualizarEsperaDoDia();
                         await carregarAgenda();
 
                     }
@@ -3801,9 +3832,12 @@
                 dataSelecionada =
                     dataHojeBarbearia();
 
+                atualizarEsperaDoDia();
                 await carregarAgenda();
 
             },
+
+        obterDataISO: () => formatarDataInput(dataSelecionada),
 
         obterData:
             function () {
@@ -3870,6 +3904,7 @@
     const ID = "lista-espera-inteligente-agenda";
 
     let ultimaAnaliseEncaixes = new Map();
+    let versaoLista = 0;
 
     function barbeariaId() {
         return window.contextoSaaS?.obterBarbeariaId?.() || null;
@@ -3919,25 +3954,22 @@
     function esc(v) {
         const d = document.createElement("div");
         d.textContent = String(v ?? "");
-        return d.innerHTML;
+        return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
     function somenteDigitos(valor) {
         return String(valor || "").replace(/\D/g, "");
     }
 
+    function telefoneLocal(valor) {
+        let n = somenteDigitos(valor);
+        if (/^55\d{10,11}$/.test(n)) n = n.slice(2);
+        return /^\d{10,11}$/.test(n) ? n : "";
+    }
+
     function formatarWhatsappLink(valor) {
-        let numero = somenteDigitos(valor);
-
-        if (!numero) {
-            return "";
-        }
-
-        if (!numero.startsWith("55")) {
-            numero = "55" + numero;
-        }
-
-        return numero;
+        const n = telefoneLocal(valor);
+        return n ? "55" + n : "";
     }
 
     function estilos() {
@@ -4144,15 +4176,8 @@
     }
 
     function dataSelecionadaAgendaISO() {
-        const d = window.adminAgenda?.obterData?.();
-
-        if (d instanceof Date && !Number.isNaN(d.getTime())) {
-            return formatarDataInput(d);
-        }
-
-        return window.fusoHorarioSaaS
-            .formatarInputsDataHora(new Date())
-            .data;
+        return window.adminAgenda?.obterDataISO?.() ||
+            window.fusoHorarioSaaS.formatarInputsDataHora(new Date()).data;
     }
 
     function dataLocalDeISO(dataISO) {
@@ -4219,15 +4244,9 @@
                     new Date()
                 );
 
-        if (dataISO !== agoraBarbearia.data) {
-            return 0;
-        }
-
-        return arredondarParaCinco(
-            horaParaMinutosLocal(
-                agoraBarbearia.hora
-            )
-        );
+        if (dataISO < agoraBarbearia.data) return 1440;
+        if (dataISO > agoraBarbearia.data) return 0;
+        return arredondarParaCinco(horaParaMinutosLocal(agoraBarbearia.hora) + 1);
     }
 
     function unirIntervalos(intervalos) {
@@ -4368,7 +4387,7 @@
 
     async function dadosOperacionaisDoDia(dataISO) {
         const id = barbeariaId();
-        const { inicio, fim } = inicioFimDiaISO(dataISO);
+        const { inicio, fimExclusivo } = inicioFimDiaISO(dataISO);
         const diaSemana = diaSemanaDeDataISO(dataISO);
 
         const [
@@ -4396,23 +4415,19 @@
                 .select("profissional_id,servico_id,ativo")
                 .eq("ativo", true),
 
-            supabaseV2
-                .from("horarios_profissionais")
-                .select("profissional_id,hora_inicio,hora_fim,ativo")
-                .eq("dia_semana", diaSemana)
-                .eq("ativo", true),
+            window.egExpedienteDoDia(id, dataISO, diaSemana),
 
             supabaseV2
                 .from("agendamentos_v2")
                 .select("id,profissional_id,inicio,fim,status")
                 .eq("barbearia_id", id)
-                .gte("inicio", inicio.toISOString())
-                .lte("inicio", fim.toISOString()),
+                .lt("inicio", fimExclusivo.toISOString())
+                .gt("fim", inicio.toISOString()),
 
             supabaseV2
                 .from("bloqueios_agenda")
                 .select("id,profissional_id,inicio,fim")
-                .lt("inicio", fim.toISOString())
+                .lt("inicio", fimExclusivo.toISOString())
                 .gt("fim", inicio.toISOString())
         ]);
 
@@ -4541,29 +4556,14 @@
         dados
     ) {
         const intervalos = [];
-
-        dados.agendamentos
-            .filter(function (a) {
-                return a.profissional_id === profissionalId;
-            })
-            .forEach(function (a) {
-                intervalos.push({
-                    inicio: minutosDoTimestamp(a.inicio),
-                    fim: minutosDoTimestamp(a.fim)
-                });
+        for (const item of [...dados.agendamentos, ...dados.bloqueios]) {
+            if (item.profissional_id !== profissionalId) continue;
+            const dia = valor => window.fusoHorarioSaaS.formatarInputsDataHora(valor).data;
+            intervalos.push({
+                inicio: dia(item.inicio) < dados.dataISO ? 0 : minutosDoTimestamp(item.inicio),
+                fim: dia(item.fim) > dados.dataISO ? 1440 : minutosDoTimestamp(item.fim)
             });
-
-        dados.bloqueios
-            .filter(function (b) {
-                return b.profissional_id === profissionalId;
-            })
-            .forEach(function (b) {
-                intervalos.push({
-                    inicio: minutosDoTimestamp(b.inicio),
-                    fim: minutosDoTimestamp(b.fim)
-                });
-            });
-
+        }
         return unirIntervalos(intervalos);
     }
 
@@ -4571,7 +4571,9 @@
         registro,
         dados
     ) {
-        const duracao = duracaoDoRegistro(
+        if (registro.servico_id && !dados.servicos.some(s => s.id === registro.servico_id)) return [];
+        const duracao =
+            duracaoDoRegistro(
             registro,
             dados
         );
@@ -4703,10 +4705,10 @@
     }
 
     async function analisarEncaixes(lista) {
-        ultimaAnaliseEncaixes = new Map();
+        const analise = new Map();
 
         if (!lista.length) {
-            return ultimaAnaliseEncaixes;
+            return analise;
         }
 
         const dataAgenda =
@@ -4725,7 +4727,9 @@
 
         const dadosPorData = new Map();
 
+        const hoje = window.fusoHorarioSaaS.formatarInputsDataHora(new Date()).data;
         for (const dataISO of datas) {
+            if (dataISO < hoje) continue;
             try {
                 dadosPorData.set(
                     dataISO,
@@ -4751,7 +4755,7 @@
                 dadosPorData.get(dataISO);
 
             if (!dados) {
-                ultimaAnaliseEncaixes.set(
+                analise.set(
                     registro.id,
                     []
                 );
@@ -4764,13 +4768,13 @@
                     dados
                 );
 
-            ultimaAnaliseEncaixes.set(
+            analise.set(
                 registro.id,
                 encontrados
             );
         });
 
-        return ultimaAnaliseEncaixes;
+        return analise;
     }
 
     function todosEncaixes() {
@@ -4796,398 +4800,65 @@
     }
 
 
-    function dataHoraLocalParaISO(
-        dataISO,
-        minutos
-    ) {
-        const [ano, mes, dia] =
-            String(dataISO)
-                .split("-")
-                .map(Number);
-
-        const horas =
-            Math.floor(
-                minutos / 60
-            );
-
-        const mins =
-            minutos % 60;
-
-        return new Date(
-            ano,
-            (mes || 1) - 1,
-            dia || 1,
-            horas,
-            mins,
-            0,
-            0
-        ).toISOString();
+    function dataHoraLocalParaISO(dataISO, minutos) {
+        return window.fusoHorarioSaaS.converterInputsParaUtc(dataISO, fmtHoraMinutos(minutos)).toISOString();
     }
 
-    async function localizarClientePorWhatsapp(
-        whatsapp
-    ) {
-        const numero =
-            somenteDigitos(
-                whatsapp
-            );
-
-        if (
-            numero.length < 10 ||
-            numero.length > 11
-        ) {
-            return null;
-        }
-
-        const { data, error } =
-            await supabaseV2
-                .from(
-                    "clientes_v2"
-                )
-                .select(
-                    "id,nome,whatsapp"
-                )
-                .eq(
-                    "barbearia_id",
-                    barbeariaId()
-                )
-                .eq(
-                    "whatsapp",
-                    numero
-                )
-                .limit(1);
-
-        if (error) {
-            throw error;
-        }
-
-        return data?.[0] || null;
-    }
-
-    async function garantirVinculoClienteAgendamento(
-        resultadoRpc,
-        encaixe,
-        inicioISO
-    ) {
-        let agendamentoId =
-            resultadoRpc?.agendamento_id ||
-            resultadoRpc?.id ||
-            null;
-
-        if (!agendamentoId) {
-            const {
-                data,
-                error
-            } =
-                await supabaseV2
-                    .from(
-                        "agendamentos_v2"
-                    )
-                    .select(
-                        "id,cliente_id,inicio"
-                    )
-                    .eq(
-                        "barbearia_id",
-                        barbeariaId()
-                    )
-                    .eq(
-                        "profissional_id",
-                        encaixe.profissionalId
-                    )
-                    .eq(
-                        "inicio",
-                        inicioISO
-                    )
-                    .limit(1);
-
-            if (error) {
-                throw error;
-            }
-
-            agendamentoId =
-                data?.[0]?.id ||
-                null;
-        }
-
-        if (!agendamentoId) {
-            return null;
-        }
-
-        const cliente =
-            await localizarClientePorWhatsapp(
-                encaixe.whatsapp
-            );
-
-        if (!cliente?.id) {
-            return agendamentoId;
-        }
-
-        const { error } =
-            await supabaseV2
-                .from(
-                    "agendamentos_v2"
-                )
-                .update({
-                    cliente_id:
-                        cliente.id
-                })
-                .eq(
-                    "id",
-                    agendamentoId
-                )
-                .eq(
-                    "barbearia_id",
-                    barbeariaId()
-                );
-
-        if (error) {
-            throw error;
-        }
-
-        return agendamentoId;
-    }
-
-    async function confirmarEncaixe(
-        encaixe,
-        botao = null
-    ) {
-        if (!encaixe) {
+    const confirmando = new Set();
+    async function confirmarEncaixe(encaixe, botao = null) {
+        if (!encaixe || confirmando.has(encaixe.registroId)) return;
+        const avulso = String(encaixe.registroId).startsWith("avulso:");
+        if (avulso ? !podeEncaixeInteligente() : !ehPro()) return;
+        const loja = barbeariaId();
+        const telefone = telefoneLocal(encaixe.whatsapp);
+        if (!encaixe.servicoId || !telefone) {
+            alert("Confira o serviço e o WhatsApp com DDD antes de confirmar.");
             return;
         }
-
-        if (!encaixe.servicoId) {
-            alert(
-                "Este cliente está sem serviço definido. Escolha um serviço na lista de espera antes de confirmar o encaixe."
-            );
+        const inicio = dataHoraLocalParaISO(encaixe.dataISO, encaixe.inicio);
+        if (Date.parse(inicio) <= Date.now()) {
+            alert("Esse horário já passou. Atualize os encaixes.");
             return;
         }
+        if (!window.confirm(`Confirmar encaixe de ${encaixe.clienteNome} em ${fmtData(encaixe.dataISO)} às ${fmtHoraMinutos(encaixe.inicio)}, com ${encaixe.profissionalNome}?`)) return;
 
-        const whatsapp =
-            somenteDigitos(
-                encaixe.whatsapp
-            );
-
-        if (
-            whatsapp.length < 10 ||
-            whatsapp.length > 11
-        ) {
-            alert(
-                "Para criar o agendamento, o cliente precisa ter um WhatsApp válido com DDD."
-            );
-            return;
-        }
-
-        const inicioISO =
-            dataHoraLocalParaISO(
-                encaixe.dataISO,
-                encaixe.inicio
-            );
-
-        const confirmar =
-            window.confirm(
-                `Confirmar encaixe de ${encaixe.clienteNome} em ${fmtData(encaixe.dataISO)} às ${fmtHoraMinutos(encaixe.inicio)}, com ${encaixe.profissionalNome}?`
-            );
-
-        if (!confirmar) {
-            return;
-        }
-
-        const textoOriginal =
-            botao?.textContent ||
-            "";
-
-        if (botao) {
-            botao.disabled = true;
-            botao.textContent =
-                "Confirmando...";
-        }
-
+        const texto = botao?.textContent;
+        confirmando.add(encaixe.registroId);
+        if (botao) { botao.disabled = true; botao.textContent = "Confirmando..."; }
+        let gravado = false;
         try {
-            /*
-             * Revalida o horário imediatamente antes de gravar.
-             * Evita confirmar uma sugestão que ficou ocupada entre
-             * a análise e o clique do usuário.
-             */
-            const {
-                data: ocupacoes,
-                error: erroOcupacoes
-            } =
-                await supabaseV2.rpc(
-                    "ocupacoes_agenda",
-                    {
-                        p_profissional_id:
-                            encaixe.profissionalId,
-
-                        p_inicio_dia:
-                            inicioFimDiaISO(
-                                encaixe.dataISO
-                            ).inicio.toISOString(),
-
-                        p_fim_dia:
-                            inicioFimDiaISO(
-                                encaixe.dataISO
-                            ).fim.toISOString()
-                    }
-                );
-
-            if (erroOcupacoes) {
-                throw erroOcupacoes;
-            }
-
-            const inicioMin =
-                encaixe.inicio;
-
-            const fimMin =
-                encaixe.fim;
-
-            const conflito =
-                (ocupacoes || [])
-                    .some(
-                        function (ocupacao) {
-                            const inicioOcupado =
-                                minutosDoTimestamp(
-                                    ocupacao.inicio
-                                );
-
-                            const fimOcupado =
-                                minutosDoTimestamp(
-                                    ocupacao.fim
-                                );
-
-                            return (
-                                inicioMin <
-                                    fimOcupado &&
-                                fimMin >
-                                    inicioOcupado
-                            );
-                        }
-                    );
-
-            if (conflito) {
-                alert(
-                    "Esse horário acabou de ficar ocupado. Vou atualizar as sugestões de encaixe."
-                );
-
-                await renderizar({
-                    confirmar: false
-                });
-
-                return;
-            }
-
-            const {
-                data,
-                error
-            } =
-                await supabaseV2.rpc(
-                    "criar_agendamento_manual",
-                    {
-                        p_barbearia_id:
-                            barbeariaId(),
-
-                        p_profissional_id:
-                            encaixe.profissionalId,
-
-                        p_nome:
-                            encaixe.clienteNome,
-
-                        p_whatsapp:
-                            whatsapp,
-
-                        p_inicio:
-                            inicioISO,
-
-                        p_servicos: [
-                            encaixe.servicoId
-                        ]
-                    }
-                );
-
-            if (error) {
-                throw error;
-            }
-
-            await garantirVinculoClienteAgendamento(
-                data,
-                encaixe,
-                inicioISO
-            );
-
-            const encaixeAvulso =
-                String(encaixe.registroId || "").startsWith("avulso:");
-
-            if (!encaixeAvulso) {
-                const { error: erroEspera } =
-                    await supabaseV2
-                        .from("lista_espera")
-                        .update({ status: "atendido" })
-                        .eq("id", encaixe.registroId)
-                        .eq("barbearia_id", barbeariaId());
-
-                if (erroEspera) {
-                    console.error(
-                        "Agendamento criado, mas não foi possível retirar da lista de espera:",
-                        erroEspera
-                    );
-
-                    alert(
-                        "O agendamento foi criado, mas não consegui marcar o cliente como atendido na lista de espera."
-                    );
-                } else {
-                    alert(
-                        `Encaixe confirmado! ${encaixe.clienteNome} foi agendado para ${fmtData(encaixe.dataISO)} às ${fmtHoraMinutos(encaixe.inicio)}.`
-                    );
-                }
+            // A função de criação revalida os conflitos no banco, inclusive após a busca.
+            const args = {
+                p_barbearia_id: loja, p_profissional_id: encaixe.profissionalId,
+                p_nome: encaixe.clienteNome, p_whatsapp: telefone, p_inicio: inicio
+            };
+            const {data, error} = avulso
+                ? await supabaseV2.rpc("criar_agendamento_manual", {...args, p_servicos:[encaixe.servicoId]})
+                : await supabaseV2.rpc("eg_confirmar_encaixe_v1", {...args, p_registro_id:encaixe.registroId, p_servico_id:encaixe.servicoId});
+            if (barbeariaId() !== loja) return;
+            gravado = !!data?.agendamento_id && !error;
+            if (gravado) {
+                alert(`Encaixe confirmado! ${encaixe.clienteNome} foi agendado para ${fmtData(encaixe.dataISO)} às ${fmtHoraMinutos(encaixe.inicio)}.`);
+            } else if (error?.code === "P0001") {
+                alert(error.message || "Confira a disponibilidade e atualize a lista.");
             } else {
-                alert(
-                    `Encaixe confirmado! ${encaixe.clienteNome} foi agendado para ${fmtData(encaixe.dataISO)} às ${fmtHoraMinutos(encaixe.inicio)}.`
-                );
+                alert("Não foi possível confirmar o resultado. Confira a agenda e a lista antes de tentar novamente.");
             }
-
-            if (
-                window.adminAgenda
-                    ?.carregar
-            ) {
-                await window.adminAgenda
-                    .carregar();
-            }
-
-            document.dispatchEvent(
-                new CustomEvent(
-                    "admin:agendamentos-atualizados",
-                    {
-                        detail: {
-                            origem:
-                                "lista_espera",
-
-                            barbeariaId:
-                                barbeariaId()
-                        }
-                    }
-                )
-            );
-
-            await renderizar({
-                confirmar: false
-            });
-
-        } catch (erro) {
-            console.error(
-                "Erro ao confirmar encaixe:",
-                erro
-            );
-
-            alert(
-                erro?.message ||
-                "Não foi possível confirmar o encaixe."
-            );
-
+        } catch {
+            alert("A conexão foi interrompida. Confira a agenda antes de tentar de novo.");
         } finally {
-            if (botao) {
-                botao.disabled = false;
-                botao.textContent =
-                    textoOriginal;
+            if (barbeariaId() === loja) {
+                try {
+                    if (gravado) document.dispatchEvent(new CustomEvent("admin:agendamentos-atualizados", {
+                        detail:{origem:"lista_espera",barbeariaId:loja}
+                    }));
+                    await Promise.all([window.adminAgenda?.carregar?.(),renderizar({confirmar:false})]);
+                } catch {
+                    alert("Atualize a página para consultar a agenda.");
+                }
             }
+            confirmando.delete(encaixe.registroId);
+            if (botao) { botao.disabled = false; botao.textContent = texto; }
         }
     }
 
@@ -5410,6 +5081,7 @@
     }
 
     async function renderizarEncaixeAvulso(registro) {
+        const versao = ++versaoLista;
         estilos();
         const card = garantirEstrutura();
         if (!card) return;
@@ -5442,7 +5114,9 @@
         const corpo = card.querySelector(".lista-espera-corpo");
 
         try {
-            await analisarEncaixes([registro]);
+            const analise = await analisarEncaixes([registro]);
+            if (versao !== versaoLista) return;
+            ultimaAnaliseEncaixes = analise;
             const encaixes = todosEncaixes();
 
             if (!encaixes.length) {
@@ -5509,6 +5183,7 @@
     }
 
     async function renderizar(opcoes = {}) {
+        const versao = ++versaoLista;
         if (usuarioListaEsperaEhProfissional()) {
             removerListaEsperaDaAgenda();
             return;
@@ -5651,6 +5326,7 @@
         try {
             const lista =
                 await registros();
+            if (versao !== versaoLista) return;
 
             if (!lista.length) {
                 ultimaAnaliseEncaixes =
@@ -5670,7 +5346,9 @@
                 </div>
             `;
 
-            await analisarEncaixes(lista);
+            const analise = await analisarEncaixes(lista);
+            if (versao !== versaoLista) return;
+            ultimaAnaliseEncaixes = analise;
 
             const encaixes =
                 todosEncaixes();
@@ -6031,6 +5709,7 @@
             );
 
         form.reset();
+        form.elements.data_preferida.min = window.fusoHorarioSaaS.formatarInputsDataHora(new Date()).data;
 
         try {
             const [ps, ss] =
@@ -6149,6 +5828,15 @@
                     "aguardando"
             };
 
+            if (payload.data_preferida && payload.data_preferida < window.fusoHorarioSaaS.formatarInputsDataHora(new Date()).data) {
+                alert("Escolha uma data a partir de hoje.");
+                return;
+            }
+            if (payload.whatsapp && !telefoneLocal(payload.whatsapp)) {
+                alert("Confira o WhatsApp com DDD.");
+                return;
+            }
+            if (payload.whatsapp) payload.whatsapp = telefoneLocal(payload.whatsapp);
             if (!ehPro()) {
                 const registroAvulso = {
                     id: `avulso:${Date.now()}`,
@@ -6217,26 +5905,15 @@
             return;
         }
 
+        if (!window.confirm(status === "atendido"
+            ? "Marcar como atendido e retirar da espera sem criar agendamento?"
+            : "Remover este cliente da lista de espera?")) return;
         try {
-            const { error } =
-                await supabaseV2
-                    .from("lista_espera")
-                    .update({
-                        status:
-                            status
-                    })
-                    .eq(
-                        "id",
-                        id
-                    )
-                    .eq(
-                        "barbearia_id",
-                        barbeariaId()
-                    );
-
-            if (error) {
-                throw error;
-            }
+            const {data, error} = await supabaseV2.from("lista_espera")
+                .update({status}).eq("id", id).eq("barbearia_id", barbeariaId())
+                .eq("status", "aguardando").select("id").maybeSingle();
+            if (error) throw error;
+            if (!data) alert("A lista mudou em outra tela. Confira a versão atualizada.");
 
             await renderizar({
                 confirmar: false
@@ -6319,7 +5996,8 @@
 
     document.addEventListener(
         "admin:agendamentos-atualizados",
-        function () {
+        function (evento) {
+            if (evento.detail?.origem === "lista_espera") return;
             if (
                 paginaAgenda()
                     ?.classList.contains("ativa")

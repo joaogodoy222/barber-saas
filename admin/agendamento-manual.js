@@ -2085,29 +2085,12 @@
             ).getUTCDay();
 
 
-        const {
-            data: expedientes,
-            error: erroExpediente
-        } =
-            await supabaseV2
-                .from("horarios_profissionais")
-                .select(`
-                    hora_inicio,
-                    hora_fim
-                `)
-                .eq(
-                    "profissional_id",
-                    obterProfissionalSelecionadoId()
-                )
-                .eq(
-                    "dia_semana",
-                    diaSemana
-                )
-                .eq(
-                    "ativo",
-                    true
-                );
-
+        if (partesInicioBarbearia.data !== partesFimBarbearia.data) {
+            throw new Error("O atendimento precisa terminar no mesmo dia.");
+        }
+        const {data: expedientes, error: erroExpediente} = await window.egExpedienteDoDia(
+            obterBarbeariaId(), partesInicioBarbearia.data, diaSemana, [obterProfissionalSelecionadoId()]
+        );
 
         if (erroExpediente) {
 
