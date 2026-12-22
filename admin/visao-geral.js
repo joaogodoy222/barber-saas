@@ -94,48 +94,26 @@
         const periodo =
             obterInicioFimHoje();
 
-        const { data, error } =
-            await supabaseV2
-                .from("agendamentos_v2")
-                .select(`
-                    id,
-                    inicio,
-                    fim,
-                    status,
-                    valor_total,
-                    cliente_id,
-                    profissional_id
-                `)
-                .eq(
-                    "barbearia_id",
-                    obterBarbeariaId()
-                )
-                .gte(
-                    "inicio",
-                    periodo.inicio
-                )
-                .lt(
-                    "inicio",
-                    periodo.fim
-                )
-                .neq(
-                    "status",
-                    "cancelado"
-                )
-                .order(
-                    "inicio",
-                    {
-                        ascending: true
-                    }
-                );
-
-        if (error) {
-            throw error;
+        const loja = obterBarbeariaId();
+        const linhas = [];
+        for (;;) {
+            const {data,error}=await supabaseV2.from("agendamentos_v2")
+                .select("id,inicio,fim,status,valor_total,cliente_id,profissional_id")
+                .eq("barbearia_id",loja).gte("inicio",periodo.inicio).lt("inicio",periodo.fim)
+                .neq("status","cancelado").order("inicio").order("id")
+                .range(linhas.length,linhas.length+499);
+            if (error) throw error;
+            if (loja!==obterBarbeariaId()) throw Error("Empresa alterada");
+            if (!data?.length) break;
+            linhas.push(...data);
         }
-
-        return data || [];
+        if (linhas.some(a=>a.status==="concluido")) {
+            const vendas=await window.financeiroDatasSaaS.listarPeriodo(loja,periodo);
+            const valores=new Map(vendas.filter(a=>a.status==="concluido").map(a=>[a.id,a.valor_total]));
+            for(const a of linhas) if(valores.has(a.id)) a.valor_total=valores.get(a.id);
+        }
+        return linhas;
     }
-
 
     async function buscarClientes() {
 
@@ -494,7 +472,7 @@
                         agendamento
                     ) {
 
-                        return new Date(
+                        return agendamento.status !== "concluido" && new Date(
                             agendamento.fim
                         ) >= agora;
                     }

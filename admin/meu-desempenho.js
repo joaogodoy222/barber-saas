@@ -14,8 +14,9 @@
 
     let carregando = false;
     let dadosMes = [];
+    let dadosLista = [];
+    let versaoLista = 0;
     let profissionalAtual = null;
-    let clientesPorId = {};
     let servicosPorAgendamento = {};
 
     function moeda(valor) {
@@ -101,34 +102,6 @@
         return "";
     }
 
-    function inicioMesAtual() {
-        const agora = new Date();
-
-        return new Date(
-            agora.getFullYear(),
-            agora.getMonth(),
-            1,
-            0,
-            0,
-            0,
-            0
-        ).toISOString();
-    }
-
-    function inicioProximoMes() {
-        const agora = new Date();
-
-        return new Date(
-            agora.getFullYear(),
-            agora.getMonth() + 1,
-            1,
-            0,
-            0,
-            0,
-            0
-        ).toISOString();
-    }
-
     async function profissionalLogado(
         barbeariaId
     ) {
@@ -183,130 +156,26 @@
         return data;
     }
 
-    async function buscarClientesDosAgendamentos(
-        agendamentos,
-        barbeariaId
-    ) {
-        const ids = [
-            ...new Set(
-                (agendamentos || [])
-                    .map(
-                        item =>
-                            item.cliente_id
-                    )
-                    .filter(Boolean)
-            )
-        ];
-
-        if (!ids.length) {
-            return {};
-        }
-
-        const {
-            data,
-            error
-        } = await supabase
-            .from("clientes_v2")
-            .select("id,nome,whatsapp")
-            .eq(
-                "barbearia_id",
-                barbeariaId
-            )
-            .in(
-                "id",
-                ids
-            );
-
-        if (error) {
-            throw error;
-        }
-
+    async function buscarServicosDosAgendamentos(linhas) {
         const mapa = {};
-
-        (data || []).forEach(
-            function (cliente) {
-                mapa[cliente.id] =
-                    cliente;
+        for(let i=0;i<linhas.length;i+=40) {
+            const ids = linhas.slice(i,i+40).map(a=>a.id);
+            for(let offset=0;;) {
+                const {data,error}=await supabase.from("agendamento_servicos")
+                    .select("agendamento_id,nome_servico,preco,adicional")
+                    .in("agendamento_id",ids).order("nome_servico").order("id")
+                    .range(offset,offset+499);
+                if(error) throw error;
+                if(!data?.length) break;
+                for (const servico of data) (mapa[servico.agendamento_id]??=[]).push(servico);
+                offset+=data.length;
             }
-        );
-
+        }
         return mapa;
     }
 
-    async function buscarServicosDosAgendamentos(
-        agendamentos
-    ) {
-        const ids =
-            (agendamentos || [])
-                .map(
-                    item =>
-                        item.id
-                )
-                .filter(Boolean);
-
-        if (!ids.length) {
-            return {};
-        }
-
-        const {
-            data,
-            error
-        } = await supabase
-            .from(
-                "agendamento_servicos"
-            )
-            .select(
-                "agendamento_id,nome_servico,preco,adicional"
-            )
-            .in(
-                "agendamento_id",
-                ids
-            )
-            .order(
-                "nome_servico",
-                {
-                    ascending: true
-                }
-            );
-
-        if (error) {
-            throw error;
-        }
-
-        const mapa = {};
-
-        (data || []).forEach(
-            function (servico) {
-                if (
-                    !mapa[
-                        servico.agendamento_id
-                    ]
-                ) {
-                    mapa[
-                        servico.agendamento_id
-                    ] = [];
-                }
-
-                mapa[
-                    servico.agendamento_id
-                ].push(
-                    servico
-                );
-            }
-        );
-
-        return mapa;
-    }
-
-    function nomeClienteDoAgendamento(
-        agendamento
-    ) {
-        return (
-            clientesPorId[
-                agendamento.cliente_id
-            ]?.nome ||
-            "Cliente não encontrado"
-        );
+    function nomeClienteDoAgendamento(agendamento) {
+        return agendamento.cliente_nome || 'Cliente';
     }
 
     function nomesServicosDoAgendamento(
@@ -662,11 +531,13 @@
                                     )
                             );
 
-                        botao.classList.add(
-                            "ativo"
-                        );
+                        botao.classList.add("ativo");
+                        for (const id of ["especifica","inicio","fim"]) {
+                            const campo=document.getElementById("meu-desempenho-data-"+id);
+                            if(campo) campo.value="";
+                        }
 
-                        renderizarLista();
+                        atualizarLista();
                     };
             });
 
@@ -720,7 +591,7 @@
                         }
                     }
 
-                    renderizarLista();
+                    atualizarLista();
                 };
         }
 
@@ -746,7 +617,7 @@
                         dataEspecifica.value = "";
                     }
 
-                    renderizarLista();
+                    atualizarLista();
                 };
         }
 
@@ -765,7 +636,7 @@
                         dataFim.value = "";
                     }
 
-                    renderizarLista();
+                    atualizarLista();
                 };
         }
     }
@@ -779,195 +650,66 @@
         );
     }
 
-    function somenteData(valor) {
-        if (!valor) return null;
-
-        const data = new Date(
-            `${valor}T00:00:00`
-        );
-
-        return Number.isNaN(data.getTime())
-            ? null
-            : data;
+    function intervaloLista() {
+        const datas=window.financeiroDatasSaaS;
+        const data=id=>document.getElementById('meu-desempenho-data-'+id)?.value;
+        const unico=data('especifica'), inicio=data('inicio'), fim=data('fim');
+        if (unico) return datas.periodoDatasParaIso(unico,unico);
+        if (inicio || fim) {
+            if(inicio && fim && inicio>fim) throw Error('Datas inválidas');
+            const de=inicio || fim.slice(0,7)+'-01';
+            const ate=fim || new Date(Date.UTC(Number(de.slice(0,4)),Number(de.slice(5,7)),0)).toISOString().slice(0,10);
+            return datas.periodoDatasParaIso(de,ate);
+        }
+        const periodo=periodoSelecionado();
+        const dias={hoje:1,'7dias':7,'30dias':30}[periodo];
+        if(!dias) return datas.limitesMesBarbearia();
+        const hoje=datas.dataHojeBarbearia();
+        const ultimo=new Date(hoje+'T00:00:00Z');
+        ultimo.setUTCDate(ultimo.getUTCDate()+dias-1);
+        return datas.periodoDatasParaIso(hoje,ultimo.toISOString().slice(0,10));
     }
 
-    function fimDoDia(data) {
-        const copia = new Date(data);
-        copia.setHours(23, 59, 59, 999);
-        return copia;
-    }
-
-    function inicioDoDia(data) {
-        const copia = new Date(data);
-        copia.setHours(0, 0, 0, 0);
-        return copia;
-    }
-
-    function adicionarDias(data, dias) {
-        const copia = new Date(data);
-        copia.setDate(copia.getDate() + dias);
-        return copia;
+    async function atualizarLista() {
+        const versao=++versaoLista;
+        const loja=barbeariaIdAtual(), prof=profissionalAtual?.id;
+        const valido=()=>versao===versaoLista && papelAtual()==='profissional' &&
+            loja===barbeariaIdAtual() && prof===profissionalAtual?.id;
+        const lista=document.getElementById('profissional-desempenho-lista');
+        if (!lista || !prof || !valido()) return;
+        lista.textContent='Carregando atendimentos…';
+        dadosLista=[];
+        try {
+            const datas=window.financeiroDatasSaaS, mes=datas.limitesMesBarbearia();
+            const periodo=intervaloLista();
+            let linhas=periodo.inicio===mes.inicio && periodo.fim===mes.fim
+                ? dadosMes : await datas.listarPeriodo(loja,periodo,prof);
+            if(!valido()) return;
+            const personalizado=['especifica','inicio','fim'].some(id=>
+                document.getElementById('meu-desempenho-data-'+id)?.value);
+            if(!personalizado && periodoSelecionado()==='proximos')
+                linhas=linhas.filter(a=>new Date(a.inicio)>=new Date() && !['cancelado','concluido'].includes(a.status));
+            if(!personalizado && periodoSelecionado()==='concluidos')
+                linhas=linhas.filter(a=>a.status==='concluido');
+            const servicos=await buscarServicosDosAgendamentos(linhas);
+            if(!valido()) return;
+            servicosPorAgendamento=servicos;
+            dadosLista=[...linhas].reverse();
+            renderizarLista();
+        } catch {
+            if(valido()) lista.textContent='Não foi possível consultar o período. Confira as datas e tente novamente.';
+        }
     }
 
     function filtrarDados() {
-        const agora = new Date();
-        const inicioHoje = inicioDoDia(agora);
-        const fimHoje = fimDoDia(agora);
-
-        const periodo =
-            periodoSelecionado();
-
-        const busca =
-            String(
-                document.getElementById(
-                    "meu-desempenho-busca"
-                )?.value || ""
-            )
-                .trim()
-                .toLowerCase();
-
-        const dataEspecifica =
-            somenteData(
-                document.getElementById(
-                    "meu-desempenho-data-especifica"
-                )?.value
-            );
-
-        const dataInicio =
-            somenteData(
-                document.getElementById(
-                    "meu-desempenho-data-inicio"
-                )?.value
-            );
-
-        const dataFimBase =
-            somenteData(
-                document.getElementById(
-                    "meu-desempenho-data-fim"
-                )?.value
-            );
-
-        const dataFim =
-            dataFimBase
-                ? fimDoDia(dataFimBase)
-                : null;
-
-        return dadosMes.filter(
-            function (item) {
-                const data =
-                    new Date(item.inicio);
-
-                const status =
-                    String(
-                        item.status || ""
-                    ).toLowerCase();
-
-                let entra = true;
-
-                if (dataEspecifica) {
-                    entra =
-                        data >= inicioDoDia(dataEspecifica) &&
-                        data <= fimDoDia(dataEspecifica);
-                } else if (dataInicio || dataFim) {
-                    if (
-                        dataInicio &&
-                        data < inicioDoDia(dataInicio)
-                    ) {
-                        entra = false;
-                    }
-
-                    if (
-                        dataFim &&
-                        data > dataFim
-                    ) {
-                        entra = false;
-                    }
-                } else if (
-                    periodo ===
-                    "proximos"
-                ) {
-                    entra =
-                        data >= agora &&
-                        status !== "cancelado" &&
-                        status !== "concluido";
-                } else if (
-                    periodo ===
-                    "hoje"
-                ) {
-                    entra =
-                        data >= inicioHoje &&
-                        data <= fimHoje;
-                } else if (
-                    periodo ===
-                    "7dias"
-                ) {
-                    entra =
-                        data >= inicioHoje &&
-                        data <= fimDoDia(
-                            adicionarDias(
-                                inicioHoje,
-                                6
-                            )
-                        );
-                } else if (
-                    periodo ===
-                    "30dias"
-                ) {
-                    entra =
-                        data >= inicioHoje &&
-                        data <= fimDoDia(
-                            adicionarDias(
-                                inicioHoje,
-                                29
-                            )
-                        );
-                } else if (
-                    periodo ===
-                    "concluidos"
-                ) {
-                    entra =
-                        status ===
-                        "concluido";
-                }
-
-                if (!entra) {
-                    return false;
-                }
-
-                if (!busca) {
-                    return true;
-                }
-
-                const texto = [
-                    nomeClienteDoAgendamento(
-                        item
-                    ),
-                    nomesServicosDoAgendamento(
-                        item
-                    ),
-                    data.toLocaleDateString(
-                        "pt-BR"
-                    ),
-                    data.toLocaleTimeString(
-                        "pt-BR",
-                        {
-                            hour: "2-digit",
-                            minute: "2-digit"
-                        }
-                    ),
-                    status,
-                    moeda(
-                        item.valor_total
-                    )
-                ]
-                    .join(" ")
-                    .toLowerCase();
-
-                return texto.includes(
-                    busca
-                );
-            }
-        );
+        const busca=String(document.getElementById('meu-desempenho-busca')?.value||'').trim().toLowerCase();
+        if (!busca) return dadosLista;
+        const fuso=window.fusoHorarioSaaS;
+        return dadosLista.filter(item=>[
+            nomeClienteDoAgendamento(item),nomesServicosDoAgendamento(item),
+            fuso.formatarDataFuso(item.inicio),fuso.formatarHoraFuso(item.inicio),
+            item.status,moeda(item.valor_total)
+        ].join(' ').toLowerCase().includes(busca));
     }
 
     function renderizarLista() {
@@ -1019,21 +761,13 @@
                                     <tr>
                                         <td>
                                             ${escapar(
-                                                data.toLocaleDateString(
-                                                    "pt-BR"
-                                                )
+                                                window.fusoHorarioSaaS.formatarDataFuso(data)
                                             )}
                                         </td>
 
                                         <td>
                                             ${escapar(
-                                                data.toLocaleTimeString(
-                                                    "pt-BR",
-                                                    {
-                                                        hour: "2-digit",
-                                                        minute: "2-digit"
-                                                    }
-                                                )
+                                                window.fusoHorarioSaaS.formatarHoraFuso(data)
                                             )}
                                         </td>
 
@@ -1089,16 +823,9 @@
                     "concluido"
             );
 
-        const faturamento =
-            concluidos.reduce(
-                (soma, item) =>
-                    soma +
-                    Number(
-                        item.valor_total ||
-                        0
-                    ),
-                0
-            );
+        const faturamento = concluidos.reduce(
+            (soma,item)=>soma+Math.round(Number(item.valor_total||0)*100),0
+        )/100;
 
         const ticket =
             concluidos.length
@@ -1180,73 +907,22 @@
                 );
             }
 
+            ++versaoLista;
             profissionalAtual =
                 await profissionalLogado(
                     barbeariaId
                 );
 
-            const {
-                data,
-                error
-            } = await supabase
-                .from("agendamentos_v2")
-                .select(
-                    "id,inicio,fim,status,valor_total,cliente_id"
-                )
-                .eq(
-                    "barbearia_id",
-                    barbeariaId
-                )
-                .eq(
-                    "profissional_id",
-                    profissionalAtual.id
-                )
-                .gte(
-                    "inicio",
-                    inicioMesAtual()
-                )
-                .lt(
-                    "inicio",
-                    inicioProximoMes()
-                )
-                .order(
-                    "inicio",
-                    {
-                        ascending: true
-                    }
-                );
-
-            if (error) {
-                throw error;
-            }
-
-            dadosMes =
-                Array.isArray(data)
-                    ? data
-                    : [];
-
-            const [
-                clientes,
-                servicos
-            ] = await Promise.all([
-                buscarClientesDosAgendamentos(
-                    dadosMes,
-                    barbeariaId
-                ),
-                buscarServicosDosAgendamentos(
-                    dadosMes
-                )
-            ]);
-
-            clientesPorId =
-                clientes || {};
-
-            servicosPorAgendamento =
-                servicos || {};
-
+            const datas=window.financeiroDatasSaaS;
+            const linhas=await datas.listarPeriodo(barbeariaId,datas.limitesMesBarbearia(),profissionalAtual.id);
+            if (papelAtual()!=="profissional" || barbeariaId!==barbeariaIdAtual()) return;
+            dadosMes=linhas;
             garantirInterfaceCompacta();
+            const nota=pagina.querySelector(".card-admin-cabecalho .texto-secundario-admin");
+            if(nota) nota.textContent="Os indicadores do mês incluem serviços e produtos dos seus atendimentos concluídos. Os filtros abaixo alteram somente a lista.";
             atualizarResumo();
-            renderizarLista();
+            await atualizarLista();
+
         } catch (erro) {
             console.error(
                 "Erro ao carregar meu desempenho:",

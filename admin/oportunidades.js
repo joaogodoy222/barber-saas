@@ -48,7 +48,7 @@
         if (!valor) return "—";
         const d = new Date(valor);
         if (Number.isNaN(d.getTime())) return "—";
-        return d.toLocaleDateString("pt-BR");
+        return window.fusoHorarioSaaS.formatarDataFuso(d);
     }
 
     function escapar(texto) {
@@ -60,31 +60,9 @@
             .replaceAll("'", "&#039;");
     }
 
-    function inicioDia(data = new Date()) {
-        const d = new Date(data);
-        d.setHours(0, 0, 0, 0);
-        return d;
-    }
-
-    function fimDia(data = new Date()) {
-        const d = new Date(data);
-        d.setHours(23, 59, 59, 999);
-        return d;
-    }
-
-    function inicioMes(data = new Date()) {
-        return new Date(data.getFullYear(), data.getMonth(), 1);
-    }
-
-    function fimMes(data = new Date()) {
-        return new Date(data.getFullYear(), data.getMonth() + 1, 0, 23, 59, 59, 999);
-    }
-
-    function diasEntre(a, b) {
-        return Math.max(
-            0,
-            Math.floor((inicioDia(a) - inicioDia(b)) / 86400000)
-        );
+    function calendarioLoja() {
+        const [ano,mes,dia] = window.financeiroDatasSaaS.dataHojeBarbearia().split("-").map(Number);
+        return {dia,diasMes:new Date(Date.UTC(ano,mes,0)).getUTCDate()};
     }
 
     function inserirEstilos() {
@@ -319,11 +297,9 @@
     }
 
     async function buscarDados(barbeariaId) {
-        const agora = new Date();
-        const mesInicio = inicioMes(agora);
-        const mesFim = fimMes(agora);
-        const hojeInicio = inicioDia(agora);
-
+        const datas = window.financeiroDatasSaaS;
+        const agora = new Date().toISOString();
+        const referencia = datas.primeiroDiaMesBarbearia();
         const [
             agendamentosMesResp,
             futurosResp,
@@ -331,20 +307,14 @@
             profissionaisResp,
             metaResp
         ] = await Promise.all([
+            datas.listarPeriodo(barbeariaId,datas.limitesMesBarbearia()).then(data=>({data})),
             paginar(()=>supabaseV2
                 .from("agendamentos_v2")
                 .select("id,inicio,status,valor_total,profissional_id,cliente_id")
-                .eq("barbearia_id", barbeariaId)
-                .gte("inicio", mesInicio.toISOString())
-                .lte("inicio", mesFim.toISOString())),
-
-            supabaseV2
-                .from("agendamentos_v2")
-                .select("id,inicio,status,valor_total,profissional_id,cliente_id")
-                .eq("barbearia_id", barbeariaId)
-                .gte("inicio", hojeInicio.toISOString())
-                .in("status", ["agendado", "confirmado"])
-                .order("inicio", { ascending: true }),
+                .eq("barbearia_id",barbeariaId)
+                .gte("inicio",agora)
+                .in("status",["agendado","confirmado"])
+                .order("inicio",{ascending:true})),
 
             paginar(()=>supabaseV2.rpc("listar_clientes_recuperacao", {p_barbearia_id:barbeariaId})
                 .order("ultimo_atendimento")),
@@ -359,7 +329,7 @@
                 .from("metas_faturamento")
                 .select("valor_meta")
                 .eq("barbearia_id", barbeariaId)
-                .eq("mes_referencia", mesInicio.toISOString().slice(0, 10))
+                .eq("mes_referencia", referencia)
                 .maybeSingle()
         ]);
 
@@ -388,15 +358,17 @@
     }
 
     function analisar(dados) {
-        const agora = new Date();
-
         const concluidosMes = dados.agendamentosMes.filter(a => a.status === "concluido");
-        const faturamentoMes = concluidosMes.reduce((s, a) => s + Number(a.valor_total || 0), 0);
+        const faturamentoMes = concluidosMes.reduce((s, a) => s + Math.round(Number(a.valor_total || 0)*100), 0)/100;
 
         const receitaFutura = dados.futuros.reduce(
             (s, a) => s + Number(a.valor_total || 0),
             0
         );
+
+        const fimMes=Date.parse(window.financeiroDatasSaaS.limitesMesBarbearia().fim);
+        const previstoMes=dados.futuros.reduce((s,a)=>
+            Date.parse(a.inicio)<fimMes?s+Math.round(Number(a.valor_total||0)*100):s,0)/100;
 
         const canceladosDoMes = dados.agendamentosMes.filter(
             a => a.status === "cancelado"
@@ -438,7 +410,7 @@
             }
             if (ag.status === "concluido") {
                 p.concluidos++;
-                p.faturamento += Number(ag.valor_total || 0);
+                p.faturamento = (Math.round(p.faturamento*100)+Math.round(Number(ag.valor_total||0)*100))/100;
             }
         }
 
@@ -447,17 +419,15 @@
             String(a.nome).localeCompare(String(b.nome),"pt-BR"));
 
         const progressoMeta = dados.meta > 0
-            ? Math.min(100, (faturamentoMes / dados.meta) * 100)
+            ? (faturamentoMes / dados.meta) * 100
             : 0;
 
-        const diasMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
-        const projecao = agora.getDate() > 0
-            ? (faturamentoMes / agora.getDate()) * diasMes
-            : 0;
+        const {dia,diasMes}=calendarioLoja();
+        const projecao = (faturamentoMes/dia)*diasMes;
 
         return {
             faturamentoMes,
-            receitaFutura,
+            receitaFutura, previstoMes,
             taxaCancelamento,
             canceladosMes,
             receitaCanceladaConhecida,
@@ -497,15 +467,14 @@
         }
 
         if (a.meta > 0) {
-            const hoje = new Date();
-            const diasMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
-            const ritmoEsperado = (hoje.getDate() / diasMes) * 100;
+            const {dia,diasMes}=calendarioLoja();
+            const ritmoEsperado = (dia / diasMes) * 100;
 
             if (a.progressoMeta + 8 < ritmoEsperado) {
                 alertas.push({
                     nivel: "alto",
                     titulo: "Meta abaixo do ritmo do mês",
-                    texto: `A barbearia atingiu ${a.progressoMeta.toFixed(1)}% da meta, enquanto aproximadamente ${ritmoEsperado.toFixed(1)}% do mês já passou. A projeção atual é ${moeda(a.projecao)}.`,
+                    texto: `A barbearia atingiu ${a.progressoMeta.toFixed(1).replace(".",",")}% da meta, enquanto aproximadamente ${ritmoEsperado.toFixed(1)}% do mês já passou. A projeção atual é ${moeda(a.projecao)}.`,
                     acao: "financeiro",
                     botao: "Ver Financeiro"
                 });
@@ -540,11 +509,11 @@
             });
         } else if (a.meta > 0) {
             const faltaMeta = Math.max(0, a.meta - a.faturamentoMes);
-            if (faltaMeta > 0 && a.receitaFutura < faltaMeta * 0.25) {
+            if (faltaMeta > 0 && a.previstoMes < faltaMeta * 0.25) {
                 alertas.push({
                     nivel: "medio",
                     titulo: "Agenda futura ainda cobre pouco da meta",
-                    texto: `Há ${moeda(a.receitaFutura)} em receita futura reservada e ainda faltam ${moeda(faltaMeta)} para a meta mensal.`,
+                    texto: `Há ${moeda(a.previstoMes)} em reservas até o fim do mês e ainda faltam ${moeda(faltaMeta)} para a meta mensal.`,
                     acao: "agenda",
                     botao: "Ver Agenda"
                 });
@@ -605,7 +574,7 @@
 
     function renderPro(container, a) {
         const metaTexto = a.meta > 0
-            ? `${a.progressoMeta.toFixed(1)}% da meta`
+            ? `${a.progressoMeta.toFixed(1).replace(".",",")}% da meta`
             : "Meta ainda não definida";
 
         const clientesHtml = a.inativos.length
@@ -637,7 +606,7 @@
                 <div class="oportunidade-item">
                     <div>
                         <strong>${new Date(item.inicio).toLocaleString("pt-BR", {
-                            day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+                            timeZone: window.financeiroDatasSaaS.obterTimezoneFinanceiro(), day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
                         })}</strong>
                         <span>${escapar(item.status || "agendado")}</span>
                     </div>
@@ -662,7 +631,7 @@
 
                 <article class="card-admin oportunidade-kpi">
                     <span class="card-admin-etiqueta">META DO MÊS</span>
-                    <strong>${a.meta > 0 ? a.progressoMeta.toFixed(1) + "%" : "—"}</strong>
+                    <strong>${a.meta > 0 ? a.progressoMeta.toFixed(1).replace(".",",") + "%" : "—"}</strong>
                     <small>${metaTexto}</small>
                 </article>
 
@@ -717,7 +686,7 @@
                             <span class="card-admin-etiqueta">FATURAMENTO</span>
                             <h2>Meta e projeção</h2>
                         </div>
-                        <span class="oportunidade-selo">${a.meta > 0 ? a.progressoMeta.toFixed(1) + "%" : "SEM META"}</span>
+                        <span class="oportunidade-selo">${a.meta > 0 ? a.progressoMeta.toFixed(1).replace(".",",") + "%" : "SEM META"}</span>
                     </div>
                     <div class="oportunidade-lista">
                         <div class="oportunidade-item">

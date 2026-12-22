@@ -61,7 +61,7 @@ function eg102ValorEmReais(texto) {
             Date.UTC(
                 ano,
                 (mes || 1) - 1 + Number(deslocamentoMeses || 0),
-                Number(dia || 1)
+                Number(dia ?? 1)
             )
         );
 
@@ -291,15 +291,39 @@ function eg102ValorEmReais(texto) {
         };
     }
 
+    async function destaquesPeriodo(periodo, profissionalId=null) {
+        const itens=await listarPeriodo(obterBarbeariaId(),periodo,profissionalId);
+        const horas=new Map(), equipe=new Map();
+        const comparar=window.permissoesSaaS?.obterEstado?.()?.recursos?.premium===true;
+        const fuso=new Intl.DateTimeFormat("pt-BR",{timeZone:obterTimezoneFinanceiro(),hour:"2-digit",hourCycle:"h23"});
+        function somar(mapa,chave,nome,centavos) {
+            const linha=mapa.get(chave)||{nome,total:0};
+            linha.total+=centavos;
+            mapa.set(chave,linha);
+        }
+        for(const item of itens) {
+            if(item.status!=="concluido") continue;
+            const valor=Math.round(Number(item.valor_total||0)*100);
+            const hora=fuso.formatToParts(new Date(item.inicio)).find(p=>p.type==="hour").value;
+            somar(horas,hora,hora+":00 a "+hora+":59",valor);
+            if((comparar||profissionalId)&&item.profissional_id)
+                somar(equipe,item.profissional_id,item.profissional_nome||"Profissional",valor);
+        }
+        const maior=mapa=>[...mapa.values()].filter(x=>x.total>0)
+            .sort((a,b)=>b.total-a.total||a.nome.localeCompare(b.nome,"pt-BR"))[0];
+        return {hora:maior(horas),pessoa:maior(equipe),comparar,filtrado:!!profissionalId};
+    }
+
     async function construirAnaliseFinanceiraAtual() {
         const periodoMes = obterPeriodoMesAtual();
         const periodoSeisMeses = obterPeriodoSeisMeses();
 
-        const [resumoAtual, mensal, rankingServicos, dias] = await Promise.all([
+        const [resumoAtual, mensal, rankingServicos, dias, destaques] = await Promise.all([
             buscarResumoFinanceiroRpc(periodoMes),
             buscarResumoMensalRpc(periodoSeisMeses),
             buscarRankingServicosRpc(periodoMes),
-            buscarDiasSemanaRpc(periodoMes)
+            buscarDiasSemanaRpc(periodoMes),
+            destaquesPeriodo(periodoMes)
         ]);
 
         const meses = [];
@@ -336,6 +360,7 @@ function eg102ValorEmReais(texto) {
             meses,
             atual,
             anterior,
+            destaques,
             aReceber: resumoAtual.aReceber,
             rankingServicos,
             dias,
@@ -1921,7 +1946,7 @@ function eg102ValorEmReais(texto) {
                     <article class="financeiro-painel financeiro-painel-grafico">
                         <header>
                             <strong>Faturamento — últimos 6 meses</strong>
-                            <span>Somente atendimentos concluídos.</span>
+                            <span>Atendimentos concluídos nos últimos 6 meses, conforme o profissional selecionado.</span>
                         </header>
                         <div class="financeiro-canvas-wrap">
                             <canvas id="fin-grafico-meses"></canvas>
@@ -1953,10 +1978,10 @@ function eg102ValorEmReais(texto) {
                     <article class="financeiro-destaque-card">
                         <span class="fin-destaque-icone" aria-hidden="true">◷</span>
                         <div>
-                            <strong>Melhores horários</strong>
+                            <strong>Horário de maior faturamento</strong>
                             <small>Por faturamento</small>
                             <b id="fin-melhor-horario">—</b>
-                            <span>Disponível quando houver análise por horário</span>
+                            <span id="fin-horario-valor">—</span>
                         </div>
                         <em>Horário de pico</em>
                     </article>
@@ -1964,12 +1989,12 @@ function eg102ValorEmReais(texto) {
                     <article class="financeiro-destaque-card">
                         <span class="fin-destaque-icone" aria-hidden="true">◎</span>
                         <div>
-                            <strong>Profissional em destaque</strong>
+                            <strong id="fin-titulo-destaque">Faturamento</strong>
                             <small>Por faturamento</small>
                             <b id="fin-profissional-destaque">Empresa inteira</b>
                             <span id="fin-profissional-destaque-valor">R$ 0,00</span>
                         </div>
-                        <em>Maior faturamento</em>
+                        <em id="fin-legenda-destaque">Período</em>
                     </article>
                 </section>
 
@@ -2785,6 +2810,7 @@ function eg102ValorEmReais(texto) {
                 const periodo=periodoDatasParaIso(de,ate);
                 const r=await buscarResumoFinanceiroRpc(periodo,prof);
                 const linhas=[],ids=new Set();
+                let vendas=0, previsto=0, concluidos=0, cancelados=0;
                 let total;
                 for(let pag=1;;pag++){
                     verificar();
@@ -2794,12 +2820,22 @@ function eg102ValorEmReais(texto) {
                     for(const m of lote.linhas){
                         if(!m.id||ids.has(m.id)||(prof&&m.profissional_id!==prof))throw Error('Dados inconsistentes');
                         ids.add(m.id);
+                        const centavos=Math.round(Number(m.valor_total || 0)*100);
+                        if(!Number.isSafeInteger(centavos)) throw Error('Valor inválido');
+                        if(m.status==='concluido'){vendas+=centavos;concluidos++}
+                        else if(m.status==='cancelado')cancelados++;
+                        else previsto+=centavos;
                         linhas.push([formatarData(m.inicio)+' '+formatarHora(m.inicio),String(m.cliente_nome||'Cliente'),String(m.profissional_nome||'Profissional'),formatarStatus(m.status),Number(m.valor_total||0)]);
                     }
                     if(linhas.length===total)break;
                     if(linhas.length>total||lote.linhas.length!==MOVIMENTACOES_POR_PAGINA)throw Error('Consulta parcial');
                 }
-                const resumo=[['Faturamento (R$)',r.faturamento],['Previsto em agenda (R$)',r.aReceber],['Ticket médio (R$)',r.ticket],['Concluídos',r.concluidos],['Cancelados',r.cancelados],['Agendamentos',r.total]];
+                if (linhas.length!==r.total || concluidos!==r.concluidos || cancelados!==r.cancelados ||
+                    vendas!==Math.round(r.faturamento*100) || previsto!==Math.round(r.aReceber*100)) {
+                    msg.textContent='Os valores mudaram durante a consulta. Gere o relatório novamente.';
+                    return;
+                }
+                const resumo=[['Faturamento (R$)',r.faturamento],['Previsto em agenda (R$)',r.aReceber],['Ticket médio (R$)',concluidos?Math.round(vendas/concluidos)/100:0],['Concluídos',r.concluidos],['Cancelados',r.cancelados],['Agendamentos',r.total]];
                 const dataBR=d=>d.split('-').reverse().join('/');
                 const blob=await FormatosEasy.gerar(tipo,dataBR(de)+' a '+dataBR(ate)+' · '+nome,resumo,linhas);
                 verificar();
@@ -2905,10 +2941,13 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
 
         if (!inicio.value || !fim.value) {
             inicio.value = primeiroDiaMesBarbearia(0);
-            fim.value = dataHojeBarbearia();
+            fim.value = deslocarMesDataISO(dataHojeBarbearia(),1,0);
         }
 
+        let versaoConsulta = 0;
         aplicar.onclick = async function () {
+            const versao = ++versaoConsulta;
+            const loja = obterBarbeariaId();
             if (!inicio.value || !fim.value) return;
 
             if (inicio.value > fim.value) {
@@ -2928,12 +2967,15 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
                 const periodo = periodoDatasParaIso(filtro.inicio, filtro.fim);
                 const profissionalId = normalizarProfissionalFiltro(filtro.profissionalId);
 
-                const [resumo, rankingServicos, dias] = await Promise.all([
+                const [resumo, rankingServicos, dias, destaques, mensal] = await Promise.all([
                     buscarResumoFinanceiroRpc(periodo, profissionalId),
                     buscarRankingServicosRpc(periodo, profissionalId),
-                    buscarDiasSemanaRpc(periodo, profissionalId)
+                    buscarDiasSemanaRpc(periodo, profissionalId),
+                    destaquesPeriodo(periodo, profissionalId),
+                    buscarResumoMensalRpc(obterPeriodoSeisMeses(),profissionalId)
                 ]);
 
+                if (versao!==versaoConsulta || loja!==obterBarbeariaId() || !aplicar.isConnected) return;
                 const base = window.__financeiroAnaliseAtual || {
                     meses: [],
                     atual: { faturamento: 0, ticket: 0, concluidos: 0 },
@@ -2947,6 +2989,11 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
 
                 renderizarDashboardAnalitico({
                     ...base,
+                    destaques,
+                    meses:base.meses.map(m=>{
+                        const linha=mensal.find(r=>String(r.mes).slice(0,7)===m.chave);
+                        return {...m,faturamento:Number(linha?.faturamento||0)};
+                    }),
                     atual: {
                         faturamento: resumo.faturamento,
                         ticket: resumo.ticket,
@@ -2985,10 +3032,11 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
         };
 
         limpar.onclick = function () {
+            versaoConsulta++;
             window.__financeiroFiltroAtual = null;
 
             inicio.value = primeiroDiaMesBarbearia(0);
-            fim.value = dataHojeBarbearia();
+            fim.value = deslocarMesDataISO(dataHojeBarbearia(),1,0);
             profissional.value = "__todos__";
 
             const periodoResumo = document.querySelector("#fin-periodo-resumo");
@@ -3776,7 +3824,7 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
                 ranking.innerHTML = `
                     <span class="financeiro-vazio">
                         Ainda não há serviços
-                        concluídos neste mês.
+                        concluídos neste período.
                     </span>
                 `;
 
@@ -3840,7 +3888,7 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
                 analise
                     .rankingServicos
                     .length
-                    ? `Mais procurado no mês: ${escaparHtml(analise.rankingServicos[0].nome)}.`
+                    ? `Mais procurado no período: ${escaparHtml(analise.rankingServicos[0].nome)}.`
                     : "O ranking aparecerá conforme os atendimentos forem concluídos.";
         }
 
@@ -3968,15 +4016,17 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
             formatarDinheiro(analise.melhorDia?.valor || 0)
         );
 
-        definirTexto(
-            "#fin-profissional-destaque",
-            "Empresa inteira"
-        );
-
-        definirTexto(
-            "#fin-profissional-destaque-valor",
-            formatarDinheiro(analise.atual?.faturamento || 0)
-        );
+        const d=analise.destaques;
+        const porPessoa=d?.comparar||d?.filtrado;
+        const mostrarRanking=d?.comparar&&!d?.filtrado;
+        definirTexto("#fin-melhor-horario",d?.hora?.nome||"—");
+        definirTexto("#fin-horario-valor",formatarDinheiro((d?.hora?.total||0)/100));
+        definirTexto("#fin-titulo-destaque",mostrarRanking?"Profissional em destaque":"Faturamento do período");
+        definirTexto("#fin-legenda-destaque",mostrarRanking?"Maior faturamento":"Total");
+        definirTexto("#fin-profissional-destaque",porPessoa?(d?.pessoa?.nome||"—"):"Empresa inteira");
+        definirTexto("#fin-profissional-destaque-valor",formatarDinheiro(
+            porPessoa?(d?.pessoa?.total||0)/100:analise.atual?.faturamento||0
+        ));
 
         renderizarGraficoMeses(
             analise.meses
@@ -4173,6 +4223,11 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
                     ".financeiro-grade-analitica"
                 );
 
+            const destaques = dashboard.querySelector(".financeiro-destaques-v2");
+            if(destaques) {
+                if(avancado) destaques.style.removeProperty("display");
+                else destaques.style.setProperty("display","none","important");
+            }
             if (avancado) {
 
                 dashboard.classList.remove(
@@ -4695,7 +4750,34 @@ end`},ih=function(){for(var t=[],r=0;r<arguments.length;r++)t[r]=arguments[r];re
 
     // Utilitários de data compartilhados pelos módulos adicionais
     // (metas, comissões e fechamento de comissões).
+    // Mesma composição do Financeiro, com os produtos das comandas concluídas.
+    async function listarPeriodo(loja, periodo, profissional=null) {
+        const linhas=[], vistos=new Set();
+        let total;
+        do {
+            if (!loja || loja!==obterBarbeariaId()) throw Error('Empresa alterada');
+            const {data,error}=await supabaseV2.rpc('listar_movimentacoes_financeiras',{
+                p_barbearia_id:loja,p_inicio:periodo.inicio,p_fim:periodo.fim,
+                p_profissional_id:profissional,p_limite:100,p_offset:linhas.length
+            });
+            if(error) throw error;
+            const quantidade=Number(data?.[0]?.total_registros || 0);
+            total ??= quantidade;
+            if(loja!==obterBarbeariaId() || !Number.isSafeInteger(total) || total!==quantidade ||
+                (!data?.length && total) || linhas.length+(data?.length||0)>total)
+                throw Error('Movimentações alteradas. Atualize a página.');
+            for(const item of data||[]){
+                if(!item.id || vistos.has(item.id) || (profissional && item.profissional_id!==profissional))
+                    throw Error('Confira o período e o profissional.');
+                vistos.add(item.id);
+                linhas.push(item);
+            }
+        } while(linhas.length<total);
+        return linhas;
+    }
+
     window.financeiroDatasSaaS = {
+        listarPeriodo, periodoDatasParaIso, buscarResumoFinanceiroRpc,
         obterTimezoneFinanceiro,
         dataHojeBarbearia,
         primeiroDiaMesBarbearia,
@@ -4828,22 +4910,8 @@ async function buscarMeta() {
 }
 
 async function buscarRealizado() {
-    const periodo = periodoMes();
-
-    const { data, error } = await supabaseV2
-        .from("agendamentos_v2")
-        .select("valor_total,status,inicio")
-        .eq("barbearia_id", barbeariaId())
-        .gte("inicio", periodo.inicio)
-        .lt("inicio", periodo.fim)
-        .eq("status", "concluido");
-
-    if (error) throw error;
-
-    return (data || []).reduce(
-        (total, item) => total + Number(item.valor_total || 0),
-        0
-    );
+    const resumo = await window.financeiroDatasSaaS.buscarResumoFinanceiroRpc(periodoMes());
+    return resumo.faturamento;
 }
 
 async function salvarMeta(valor) {
@@ -4946,7 +5014,9 @@ async function renderizar() {
 
         let mensagem;
 
-        if (realizado >= alvo) {
+        if (realizado === alvo) {
+            mensagem = "Meta atingida!";
+        } else if (realizado > alvo) {
             mensagem = `🎯 Meta atingida! Você ultrapassou a meta em ${moeda(realizado - alvo)}.`;
         } else if (projecao >= alvo) {
             mensagem = `No ritmo atual, a projeção é ${moeda(projecao)}. A meta está no caminho certo.`;
@@ -4959,7 +5029,7 @@ async function renderizar() {
                 <div>
                     <div class="metas-kicker">META MENSAL</div>
                     <h2>Meta de faturamento</h2>
-                    <p>Acompanhamento do mês atual com base nos atendimentos concluídos.</p>
+                    <p>Serviços e produtos dos atendimentos concluídos neste mês, inclusive comandas em aberto.</p>
                 </div>
                 <button class="metas-editar" type="button">Editar meta</button>
             </div>
