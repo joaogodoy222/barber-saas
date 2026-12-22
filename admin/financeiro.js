@@ -6598,6 +6598,171 @@ window.adminFechamentoComissoes = {
     let chaveLoja, painel, mesAtual, ocupado=false;
     // Conferência de entradas pela data local do pagamento. Não altera o caixa.
     let painelCaixa;
+    function montarTurnos(box,loja,aposGravar){
+        const raiz=document.createElement('div');
+        raiz.id='eg99';
+        box.prepend(raiz);
+        raiz.innerHTML=`<style>
+            #eg96-caixa #eg99{border-bottom:1px solid #8797b677;padding-bottom:24px;margin-bottom:24px;overflow-wrap:anywhere}
+            #eg96-caixa #eg99 *{box-sizing:border-box;min-width:0}
+            #eg96-caixa #eg99 .cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+            #eg96-caixa #eg99 h2,#eg96-caixa #eg99 h3{margin:0}
+            #eg96-caixa #eg99 h3{font-size:1.03rem;margin-top:20px}
+            #eg96-caixa #eg99 .saldo{display:grid;gap:6px;padding:16px;background:#15977814;border:1px solid #15977855;border-radius:12px}
+            #eg96-caixa #eg99 .saldo strong{font-size:1.55rem;font-variant-numeric:tabular-nums}
+            #eg96-caixa #eg99 summary{cursor:pointer;padding:13px 0;line-height:1.55;font-weight:600}
+            #eg96-caixa #eg99 details{border-bottom:1px solid #8797b655}
+            #eg96-caixa #eg99 details details{margin-left:10px;border:0}
+            #eg96-caixa #eg99 ol{padding-left:1.3em;font-size:.92em}
+            #eg96-caixa #eg99 li{padding:5px 0;line-height:1.5;white-space:pre-wrap}
+            #eg96-caixa #eg99 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));padding:15px;border:1px solid #8797b655;border-radius:12px;gap:14px}
+            #eg96-caixa #eg99 select,#eg96-caixa #eg99 input,#eg96-caixa #eg99 button{font-size:16px;width:100%;max-width:100%;padding:11px;border-radius:9px}
+            #eg96-caixa #eg99 select{border:1px solid #8797b688;background:transparent;color:inherit}
+            #eg96-caixa #eg99 option{background:white;color:#192339}
+            #eg96-caixa #eg99 button{width:auto;font-size:.93rem}
+            #eg96-caixa #eg99 button[type=submit]{background:#175947;color:white;border:1px solid #175947}
+            #eg96-caixa #eg99 button:disabled{opacity:.65;cursor:wait}
+            #eg96-caixa #eg99 form p{grid-column:1/-1;margin:0}
+            #eg96-caixa #eg99 [role=status]:not(:empty){padding:10px;background:#8797b61f;border-radius:8px}
+            #eg96-caixa #eg99 [data-erro]{border-left:4px solid #d58927}
+            #eg96-caixa #eg99 [data-mais]{margin-top:12px}
+        </style>
+        <div class="cab"><h2>Caixa por turno</h2><button type="button" data-atualizar>Atualizar caixa</button></div>
+        <p role="status" aria-live="polite"></p><div data-turno></div>
+        <h3>Histórico de fechamentos</h3><div data-historico></div>
+        <button type="button" data-mais hidden>Ver anteriores</button>`;
+        const buscar=s=>raiz.querySelector(s), atual=buscar('[data-turno]'), historico=buscar('[data-historico]');
+        const aviso=buscar('[role=status]'), mais=buscar('[data-mais]'), atualizar=buscar('[data-atualizar]');
+        const moeda=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+        const reais=n=>moeda.format(n), centavos=n=>Math.round(n*100);
+        const rotulos={abertura:'Abertura',suprimento:'Entrada extra',sangria:'Retirada',fechamento:'Fechamento'};
+        const diferenca=n=>n===0?'Sem diferença':(n<0?'Falta de ':'Sobra de ')+reais(Math.abs(n));
+        const valido=()=>raiz.isConnected && loja===window.contextoSaaS?.obterBarbeariaId?.();
+        let ocupado=false, antes=null, hora, bloqueado=true;
+        function texto(pai,tag,valor){
+            const item=document.createElement(tag);
+            item.textContent=valor;pai.append(item);return item;
+        }
+        function informar(msg,erro=false){
+            aviso.textContent=msg;aviso.toggleAttribute('data-erro',erro);
+        }
+        function detalhes(pai,t){
+            const bloco=document.createElement('details');pai.append(bloco);
+            texto(bloco,'summary',t.fechado?'Turno '+t.numero+' · '+hora(t.fechado)+' · '+diferenca(t.diferenca):
+                'Recebido no turno · '+reais(t.recebido)+' · Ver detalhes');
+            texto(bloco,'p','Aberto em '+hora(t.aberto)+(t.fechado?' · Fechado em '+hora(t.fechado):''));
+            const lista=document.createElement('dl');bloco.append(lista);
+            const campos={recebido:'Total recebido',dinheiro:'Dinheiro',pix:'Pix',debito:'Débito',credito:'Crédito',
+                outros:'Outros',abertura:'Troco inicial',suprimentos:'Entradas extras',sangrias:'Retiradas',esperado:'Dinheiro esperado'};
+            if(t.fechado) campos.contado='Dinheiro contado';
+            for(const [k,v] of Object.entries(campos)){
+                const par=document.createElement('div');lista.append(par);
+                texto(par,'dt',v);texto(par,'dd',reais(t[k]));
+            }
+            texto(bloco,'strong','Movimentações manuais');
+            const itens=document.createElement('ol');bloco.append(itens);
+            for(const m of t.movimentos)
+                texto(itens,'li',hora(m.em)+' · '+rotulos[m.tipo]+' · '+reais(m.valor)+(m.motivo?' — '+m.motivo:''));
+        }
+        function montar(data){
+            const t=data.atual;
+            atual.replaceChildren();
+            if(t){
+                texto(atual,'p','Turno '+t.numero+' aberto em '+hora(t.aberto)+' · Horário da empresa');
+                const saldo=texto(atual,'div','Dinheiro esperado na gaveta');saldo.className='saldo';
+                texto(saldo,'strong',reais(t.esperado));
+                texto(atual,'p','Troco inicial + pagamentos em dinheiro + entradas extras − retiradas. Atualize o caixa antes de contar.');
+                detalhes(atual,t);
+                texto(atual,'p','Se pagar uma despesa ou comissão com dinheiro da gaveta, registre uma retirada uma única vez. O caixa não desconta esses valores automaticamente.');
+            }else{
+                texto(atual,'p','Caixa fechado. Abra um turno para toda a empresa antes do primeiro recebimento. Pagamentos sem turno ficam fora do fechamento e aparecem nos recebimentos do dia.');
+            }
+            const form=document.createElement('form');atual.append(form);
+            form.innerHTML=(t?`<label>Operação<select name="acao">
+                <option value="suprimento">Entrada extra de dinheiro</option>
+                <option value="sangria">Retirada de dinheiro</option>
+                <option value="fechamento">Fechar turno</option></select></label>`:'')+`
+                <label><span data-valor></span><input name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="11" required></label>
+                <label><span data-motivo></span><input name="motivo" type="text" maxlength="180" autocomplete="off"></label>
+                <button type="submit"></button><p aria-live="polite"></p>`;
+            const {acao,valor,motivo}=form.elements;
+            const salvar=form.querySelector('button'), previa=form.querySelector('p');
+            const tipo=()=>acao?.value||'abertura';
+            function ler(){
+                const s=valor.value.trim();
+                if(!/^\d{1,8}([.,]\d{1,2})?$/.test(s))return null;
+                return centavos(Number(s.replace(',','.')));
+            }
+            function conferir(){
+                const op=tipo(), n=ler(), fim=op==='fechamento', ajuste=op==='suprimento'||op==='sangria';
+                const dif=fim&&n!==null?n-centavos(t.esperado):0;
+                motivo.required=ajuste||dif!==0;
+                buscar('[data-valor]').textContent=(fim?'Dinheiro contado':ajuste?'Valor em dinheiro':'Troco inicial')+' (R$)';
+                buscar('[data-motivo]').textContent=motivo.required?'Motivo obrigatório':'Observação opcional';
+                salvar.textContent={abertura:'Abrir turno',suprimento:'Registrar entrada',sangria:'Registrar retirada',fechamento:'Conferir e fechar'}[op];
+                previa.textContent=fim?(n===null?'Conte apenas o dinheiro físico, incluindo o troco.':diferenca(dif/100)):
+                    ajuste?'Esta operação afeta somente o dinheiro da gaveta.':'Se não houver troco, digite 0.';
+                valor.setCustomValidity(n===null?'Use um valor como 20,50, sem símbolo ou separador de milhar.':
+                    ajuste&&n===0?'Digite um valor maior que zero.':
+                    op==='sangria'&&n>centavos(t.esperado)?'A retirada excede o saldo em dinheiro.':'');
+                motivo.setCustomValidity(motivo.required&&!motivo.value.trim()?'Informe o motivo.':'');
+            }
+            acao?.addEventListener('change',()=>{valor.value='';motivo.value='';conferir()});
+            form.oninput=conferir;conferir();
+            form.onsubmit=e=>{
+                e.preventDefault();if(ocupado||bloqueado||!valido())return;
+                conferir();if(!form.reportValidity())return;
+                const op=tipo(), n=ler()/100;
+                if(op==='fechamento'&&!window.confirm('Fechar o turno '+t.numero+'?\nEsperado '+reais(t.esperado)+'\nContado '+reais(n)+'\n'+previa.textContent+'\nO fechamento é definitivo.'))return;
+                if(!window.crypto?.randomUUID){informar('Use a versão HTTPS do site em um navegador atualizado.',true);return}
+                executar({p_acao:op,p_numero:t?.numero??null,p_versao:t?.versao??data.ultimo,
+                    p_pedido:crypto.randomUUID(),p_valor:n,p_motivo:motivo.value.trim()||null});
+            };
+        }
+        async function executar(params={}){
+            if(ocupado||!valido())return;
+            const gravar=!!params.p_acao&&params.p_acao!=="consultar", adicionar=!!params.p_antes;
+            ocupado=true;informar(gravar?'Registrando…':'Consultando caixa…');
+            raiz.querySelectorAll('button,input,select').forEach(c=>c.disabled=true);
+            try{
+                const {data,error}=await supabaseV2.rpc('eg99_turno',{p_loja:loja,...params});
+                if(!valido())return;
+                if(error)throw error;
+                if(!Number.isInteger(data?.ultimo)||!Array.isArray(data.historico))throw new Error();
+                const fmt=new Intl.DateTimeFormat('pt-BR',{timeZone:data.zona,dateStyle:'short',timeStyle:'short'});
+                hora=iso=>fmt.format(new Date(iso));
+                if(!adicionar){
+                    montar(data);bloqueado=false;
+                    historico.replaceChildren();
+                    if(!data.historico.length)texto(historico,'p','Nenhum turno fechado ainda.');
+                }
+                for(const t of data.historico)detalhes(historico,t);
+                antes=data.historico.at(-1)?.numero;
+                mais.hidden=!antes||antes===1;
+                informar(gravar?rotulos[params.p_acao]+(params.p_acao==='fechamento'?' registrado. '+diferenca(data.historico[0].diferenca):' registrada.'):
+                    adicionar?'Histórico atualizado.':'');
+                if(gravar||params.p_acao==="consultar")aposGravar();
+            }catch(e){
+                if(!valido())return;
+                const mensagem=String(e?.message||'');
+                const acesso=mensagem.includes('EG99_ACESSO');
+                if(acesso){atual.replaceChildren();historico.replaceChildren();mais.hidden=true}
+                bloqueado=true;
+                informar(acesso?'Acesso restrito a administradores com plano ou teste ativo.':
+                    mensagem.includes('EG99_ATUALIZAR')?'O caixa mudou. Clique em Atualizar caixa e confira os valores novamente.':
+                    mensagem.includes('EG99_SALDO')?'Saldo insuficiente. Atualize o caixa.':
+                    gravar?'Não foi possível confirmar o registro. Atualize o caixa e confira o histórico e as movimentações antes de repetir.':
+                    'Não foi possível consultar os turnos. Confira o acesso e clique em Atualizar caixa.',true);
+            }finally{
+                ocupado=false;
+                if(valido())raiz.querySelectorAll('button,input,select').forEach(c=>c.disabled=bloqueado&&c!==atualizar);
+            }
+        }
+        atualizar.onclick=()=>executar({p_acao:"consultar"});
+        mais.onclick=()=>executar({p_antes:antes});
+        executar();
+    }
+
     function abrirCaixa(){
         painelCaixa?.remove();
         const loja=window.contextoSaaS?.obterBarbeariaId?.();
@@ -6616,7 +6781,7 @@ window.adminFechamentoComissoes = {
          #eg96-caixa dl div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #8797b644;padding:12px 0}
          #eg96-caixa dl div:first-child{font-weight:700;font-size:1.14em}
          #eg96-caixa dd{margin:0;font-variant-numeric:tabular-nums}
-        </style><h2>Conferência de caixa</h2>
+        </style><h2>Recebimentos do dia</h2>
         <p>Entradas registradas no dia do pagamento, pelo horário da empresa. Uma comanda paga em partes pode aparecer em mais de um dia.</p>
         <form><label>Data do recebimento<input type="date" required></label><button type="submit">Consultar</button></form>
         <p role="status"></p><dl></dl>
@@ -6652,6 +6817,7 @@ window.adminFechamentoComissoes = {
         campo.addEventListener("input",limpar);
         box.querySelector("form").onsubmit=e=>{e.preventDefault();if(campo.value)consultar(campo.value)};
         consultar(null);
+        montarTurnos(box,loja,()=>consultar(campo.value||null));
     }
     document.addEventListener("saas:contexto-carregado",()=>{painelCaixa?.remove();if(abaAtual==="caixa") selecionarAba("visao-geral")});
     document.addEventListener("admin:pagina-aberta",e=>{if(e.detail?.pagina==="financeiro"&&abaAtual==="caixa")abrirCaixa()});
